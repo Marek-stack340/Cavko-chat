@@ -2972,17 +2972,10 @@ function updateUserList(users) {
     const cupSuffix = Number(user.goldCups) > 0 ? ` 🏆 ${user.goldCups}` : '';
     const identity = document.createElement('span');
     identity.className = 'room-user-identity';
-    const avatar = document.createElement(user.avatarDataUrl ? 'img' : 'span');
-    avatar.className = user.avatarDataUrl ? 'room-user-avatar' : 'room-user-avatar-fallback';
-    if (user.avatarDataUrl) {
-      avatar.src = user.avatarDataUrl;
-      avatar.alt = '';
-      avatar.setAttribute('aria-hidden', 'true');
-      avatar.loading = 'lazy';
-    } else {
-      avatar.textContent = Array.from(name || '?')[0].toUpperCase();
-      avatar.setAttribute('aria-hidden', 'true');
-    }
+    const avatar = document.createElement('span');
+    avatar.className = 'room-user-avatar-fallback';
+    avatar.textContent = Array.from(name || '?')[0].toUpperCase();
+    avatar.setAttribute('aria-hidden', 'true');
     const nameSpan = document.createElement('span');
     nameSpan.className = 'room-user-name';
     nameSpan.textContent = `${name}${roleSuffix}${cupSuffix}`;
