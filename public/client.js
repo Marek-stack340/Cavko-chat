@@ -65,6 +65,9 @@ const profileHobbiesInput = document.getElementById('profile-hobbies');
 const profileStreakDays = document.getElementById('profile-streak-days');
 const profileStreakProgress = document.getElementById('profile-streak-progress');
 const profileGoldCups = document.getElementById('profile-gold-cups');
+const profilePhotoPrompt = document.getElementById('profile-photo-prompt');
+const profilePhotoPromptYes = document.getElementById('profile-photo-prompt-yes');
+const profilePhotoPromptNo = document.getElementById('profile-photo-prompt-no');
 const snakeGameButton = document.getElementById('snake-game-button');
 const snakeGameModal = document.getElementById('snake-game-modal');
 const snakeGameBoard = document.getElementById('snake-game-board');
@@ -1172,10 +1175,9 @@ function resizeProfileAvatarSource(source) {
     const image = new Image();
     image.onerror = () => reject(new Error('Súbor nie je platný obrázok.'));
     image.onload = () => {
-      const scale = Math.min(1, 128 / Math.max(image.naturalWidth, image.naturalHeight));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
       const context = canvas.getContext('2d');
       if (!context) {
         reject(new Error('Fotku sa nepodarilo spracovať.'));
@@ -1184,7 +1186,17 @@ function resizeProfileAvatarSource(source) {
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.72));
+      for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3]) {
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+        const byteLength = base64.length * 3 / 4 - padding;
+        if (byteLength <= 64 * 1024) {
+          resolve(dataUrl);
+          return;
+        }
+      }
+      reject(new Error('Fotka je príliš veľká. Zvoľ menší alebo jednoduchší obrázok.'));
     };
     image.src = source;
   });
@@ -1234,9 +1246,16 @@ function openProfileModal() {
 function closeProfileModal() {
   if (profileModal) profileModal.style.display = 'none';
 }
+function closeProfilePhotoPrompt() {
+  if (profilePhotoPrompt) profilePhotoPrompt.style.display = 'none';
+}
+function openProfilePhotoPrompt() {
+  if (profilePhotoPrompt) profilePhotoPrompt.style.display = 'flex';
+}
 let newsHistoryEntries = loadNewsHistoryEntries();
 let lastClearTime = Number(localStorage.getItem('chatClearAt') || 0) || 0;
 let countdownState = null;
+let profilePhotoPromptShown = false;
 let quizLobbyPlayers = new Set();
 let activeWordGame = null;
 let quizRoundState = null;
@@ -3373,6 +3392,10 @@ socket.on('connect', () => {
   addMessage({ system: true, text: joinPrompt, timestamp: new Date().toISOString() });
   showRandomConversationTopic();
   sendJoin();
+  if (!profilePhotoPromptShown && !loadProfileData().avatarDataUrl) {
+    profilePhotoPromptShown = true;
+    openProfilePhotoPrompt();
+  }
   applyMessengerMode();
   lastSpokenAt = Date.now();
 });
@@ -3916,6 +3939,12 @@ profileModal?.addEventListener('click', (event) => {
 });
 profileCloseBtn?.addEventListener('click', closeProfileModal);
 profileCancelBtn?.addEventListener('click', closeProfileModal);
+profilePhotoPromptYes?.addEventListener('click', () => {
+  closeProfilePhotoPrompt();
+  openProfileModal();
+  profileAvatarInput?.click();
+});
+profilePhotoPromptNo?.addEventListener('click', closeProfilePhotoPrompt);
 profileAvatarInput?.addEventListener('change', (event) => {
   const file = event.target.files && event.target.files[0];
   if (!file) return;

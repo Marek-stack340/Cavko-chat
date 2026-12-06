@@ -304,6 +304,14 @@ body.ban-screen-active{overflow:hidden}
 .quicklink-continue{margin:20px 24px 0;padding:16px 20px;border:none;border-radius:12px;background:linear-gradient(180deg,#f5f7fb 0%,#eaf0ff 100%);color:#1f2937;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 12px 22px rgba(79,107,237,0.15);border:1px solid rgba(79,107,237,0.18)}
 .quicklink-continue:hover{filter:brightness(0.98)}
 .profile-modal{position:fixed;inset:0;background:rgba(15,23,42,0.56);display:flex;align-items:center;justify-content:center;z-index:650;padding:20px}
+.profile-photo-prompt{position:fixed;inset:0;z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,0.62)}
+.profile-photo-prompt-panel{width:min(440px,100%);padding:28px 24px 20px;border:1px solid rgba(148,163,184,0.4);border-radius:16px;background:#fff;box-shadow:0 24px 64px rgba(15,23,42,0.3);text-align:center}
+.profile-photo-prompt-panel p{margin:0;color:#172554;font-size:1.15rem;font-weight:800;line-height:1.5}
+.profile-photo-prompt-panel .profile-photo-prompt-hint{margin-top:8px;color:#475569;font-size:0.92rem;font-weight:500}
+.profile-photo-prompt-actions{display:flex;justify-content:space-between;gap:16px;margin-top:28px}
+.profile-photo-prompt-actions button{flex:1;min-height:44px;border:1px solid #3b82f6;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 0 0 1px rgba(37,99,235,0.25),0 0 16px rgba(37,99,235,0.55)}
+.profile-photo-prompt-actions button:hover{background:#1d4ed8;box-shadow:0 0 0 2px rgba(59,130,246,0.3),0 0 22px rgba(37,99,235,0.72)}
+.profile-photo-prompt-actions button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 .profile-panel{width:min(760px,100%);max-height:88vh;overflow:auto;background:#ffffff;border:1px solid rgba(148,163,184,0.35);border-radius:22px;box-shadow:0 30px 70px rgba(15,23,42,0.22)}
 .profile-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #edf2f7;background:linear-gradient(180deg,#f9fbff 0%,#ffffff 100%)}
 .profile-kicker{font-size:0.7rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#64748b}
@@ -312,8 +320,8 @@ body.ban-screen-active{overflow:hidden}
 .profile-close:hover{background:#e2e8f0}
 .profile-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;padding:20px}
 .profile-avatar-box{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border:1px solid #e5e7eb;border-radius:18px;background:#f8fafc}
-.profile-avatar-preview{display:none;width:132px;height:132px;border-radius:22px;object-fit:cover;border:1px solid #dfe9ff;background:#e2e8f0}
-.profile-avatar-empty{display:flex;align-items:center;justify-content:center;width:132px;height:132px;border-radius:22px;background:linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%);color:#1d4ed8;font-size:3rem;border:1px solid #bfdbfe}
+.profile-avatar-preview{display:none;width:132px;height:132px;border-radius:50%;object-fit:cover;border:1px solid #dfe9ff;background:#e2e8f0}
+.profile-avatar-empty{display:flex;align-items:center;justify-content:center;width:132px;height:132px;border-radius:50%;background:linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%);color:#1d4ed8;font-size:3rem;border:1px solid #bfdbfe}
 .profile-upload{display:inline-flex;align-items:center;justify-content:center;width:100%;padding:10px 12px;border-radius:12px;background:#edf4ff;color:#1d4ed8;border:1px solid #dfe9ff;font-weight:800;font-size:0.85rem;cursor:pointer}
 .profile-avatar-input{display:none}
 .profile-fields{display:flex;flex-direction:column;gap:14px}
