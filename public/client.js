@@ -1938,6 +1938,9 @@ function addQuizJoinInviteMessage(invite) {
   wrapper.appendChild(button);
   messagesDiv.appendChild(wrapper);
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  if (invite.host !== currentUsername && window.matchMedia('(max-width: 720px)').matches) {
+    wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 function renderQuizLobby() {

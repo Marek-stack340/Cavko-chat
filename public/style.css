@@ -874,3 +874,26 @@ body.ban-screen-active{overflow:hidden}
 .ban-overlay.test-mode .ban-label,.ban-overlay.test-mode .ban-info-title{color:#1d4ed8}
 .ban-overlay.test-mode .ban-btn.primary{background:linear-gradient(180deg,#60a5fa 0%,#2563eb 100%)}
 @media (max-width:720px){.moderation-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.moderation-center-meta{flex-direction:column;align-items:flex-start}.moderation-item-row{flex-direction:column}.moderation-item-row strong{max-width:100%;text-align:left}.moderation-action-grid{grid-template-columns:1fr}.moderation-confirmation-actions{flex-direction:column-reverse}.moderation-confirmation-actions button{width:100%}}
+
+@media (max-width:720px){
+  html,.chat-page-body{height:auto;min-height:100%;}
+  .chat-page-body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;}
+  .chat-page-body .chat-app{display:flex;height:auto;min-height:100vh;min-height:100dvh;flex-direction:column;overflow:visible;padding-bottom:env(safe-area-inset-bottom);}
+  .chat-page-body .chat-header{flex:0 0 auto;gap:8px;padding:8px 10px;}
+  .chat-page-body .topbar-left{flex:0 0 auto;gap:6px;}
+  .chat-page-body .top-menu{max-width:64vw;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;}
+  .chat-page-body .top-menu::-webkit-scrollbar{display:none;}
+  .chat-page-body .top-menu>*{flex:0 0 auto;white-space:nowrap;}
+  .chat-page-body .chat-title,.chat-page-body .chat-subtitle,.chat-page-body .chat-detail{display:none;}
+  .chat-page-body .chat-main-layout{display:grid;flex:0 0 auto;min-height:0;width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:8px;overflow:visible;padding:8px;}
+  .chat-page-body .chat-area{min-height:0;overflow:visible;gap:8px;}
+  .chat-page-body .messages{flex:0 0 auto;min-height:320px;max-height:55vh;max-height:55dvh;overscroll-behavior-y:auto;}
+  .chat-page-body .chat-bottom-row{flex:0 0 auto;gap:8px;}
+  .chat-page-body .message-input-row{display:flex;align-items:flex-end;}
+  .chat-page-body .message-input-row label{display:none;}
+  .chat-page-body .message-input-row textarea{flex:1;min-width:0;}
+  .chat-page-body .sidebar-right{min-height:0;max-height:none;overflow:visible;padding-right:0;}
+  .chat-page-body .sidebar-block{padding:8px 10px;}
+  .chat-page-body .chat-app.messenger-mode .chat-main-layout{grid-template-rows:minmax(0,1fr);}
+  .chat-page-body .chat-app.messenger-mode .messages{min-height:0;}
+}
