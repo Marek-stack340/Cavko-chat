@@ -178,7 +178,10 @@
 
           <div class="profile-body">
             <div class="profile-avatar-box">
-              <img id="profile-avatar-preview" class="profile-avatar-preview" alt="Profilová fotka" />
+              <div class="profile-avatar-frame">
+                <img id="profile-avatar-preview" class="profile-avatar-preview" alt="Profilová fotka" />
+                <button id="profile-avatar-remove" class="profile-avatar-remove" type="button" aria-label="Odstrániť profilovú fotku" title="Odstrániť profilovú fotku" style="display:none;">&times;</button>
+              </div>
               <div id="profile-avatar-empty" class="profile-avatar-empty">👤</div>
               <label class="profile-upload" for="profile-avatar-input">Nahrať profilovku</label>
               <input id="profile-avatar-input" class="profile-avatar-input" type="file" accept="image/*">
@@ -309,16 +312,25 @@
                 <span class="private-thread-sub">Profilová konverzácia</span>
               </div>
             </div>
-            <div class="emoji-line" id="emoji-line" aria-label="Emotikony"></div>
+            <div class="emoji-line" id="emoji-line" aria-label="Emotikony" hidden></div>
             <div class="quick-game-panel">
               <div class="quick-game-kicker">HRY/KVÍZY</div>
               <button id="game-launch-button" class="game-button game-launch-button" type="button">🧠 Spustiť si hru</button>
               <button id="quick-quiz-btn" class="quick-quiz-btn" type="button">🧠 Spustiť kvíz</button>
             </div>
+            <div id="reply-preview" class="reply-preview" style="display:none;">
+              <div class="reply-preview-copy">
+                <span class="reply-preview-label">Odpovedáš na</span>
+                <strong id="reply-preview-author"></strong>
+                <span id="reply-preview-text"></span>
+              </div>
+              <button id="reply-cancel" class="reply-cancel" type="button" aria-label="Zrušiť odpoveď" title="Zrušiť odpoveď">&times;</button>
+            </div>
             <div class="message-input-row">
               <label for="message-input">Správa</label>
               <textarea id="message-input" placeholder="Napíš správu..." rows="2"></textarea>
               <div class="quick-action-row">
+                <button id="emoji-toggle" type="button" aria-controls="emoji-line" aria-expanded="false">Smajlíky</button>
                 <button id="send-btn" type="button" aria-label="Odoslať správu">→</button>
               </div>
             </div>
@@ -521,6 +533,12 @@
           <button id="game-close" class="game-close" type="button" aria-label="Zavrieť hru">×</button>
         </div>
         <div id="game-body" class="game-body"></div>
+      </div>
+    </div>
+    <div id="advent-calendar-modal" class="advent-calendar-modal" style="display:none;" aria-hidden="true">
+      <div class="advent-calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="advent-calendar-title">
+        <button id="advent-calendar-close" class="advent-calendar-close" type="button" aria-label="Zavrieť adventný kalendár">&times;</button>
+        <div id="advent-calendar-content"></div>
       </div>
     </div>
     <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive" aria-atomic="true" aria-hidden="true">

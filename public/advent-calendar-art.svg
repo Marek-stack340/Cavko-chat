@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" role="img" aria-labelledby="title">
+  <title id="title">Zimná girlanda so svetielkami</title>
+  <defs>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#dceaf0"/>
+    </linearGradient>
+    <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#318052"/>
+      <stop offset="1" stop-color="#0c3828"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 130 150 42 320 12 490 42 624 130 611 151 320 67 29 151Z" fill="#754322"/>
+  <path d="M10 117 148 32 320 4 492 32 630 117 619 133 320 49 21 133Z" fill="url(#snow)"/>
+  <path d="M36 124 157 49 320 22 483 49 604 124 598 134 320 57 42 134Z" fill="#b9d6d4"/>
+  <path d="M50 110Q105 150 160 112T270 115T380 113T490 116T590 108" fill="none" stroke="url(#pine)" stroke-width="19" stroke-linecap="round"/>
+  <path d="M54 108Q105 148 160 110T270 113T380 111T490 114T586 106" fill="none" stroke="#d7b76b" stroke-width="2"/>
+  <g stroke="#6e4726" stroke-width="3">
+    <path d="M105 126v9"/><path d="M184 126v9"/><path d="M268 126v9"/><path d="M352 125v9"/><path d="M438 126v9"/><path d="M524 122v9"/>
+  </g>
+  <g stroke="#fff4d0" stroke-width="3">
+    <circle cx="105" cy="141" r="8" fill="#e84d42"/>
+    <circle cx="184" cy="141" r="8" fill="#f2c65d"/>
+    <circle cx="268" cy="140" r="8" fill="#74c8d0"/>
+    <circle cx="352" cy="139" r="8" fill="#e84d42"/>
+    <circle cx="438" cy="141" r="8" fill="#f2c65d"/>
+    <circle cx="524" cy="136" r="8" fill="#74c8d0"/>
+  </g>
+  <g fill="#fff" opacity=".9">
+    <circle cx="75" cy="62" r="3"/><circle cx="216" cy="39" r="2.5"/><circle cx="426" cy="42" r="3"/><circle cx="565" cy="77" r="2.5"/>
+  </g>
+</svg>

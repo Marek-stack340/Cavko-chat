@@ -267,6 +267,21 @@ function normalizeProfileAvatar(value) {
   return { ok: true, avatarDataUrl: value };
 }
 
+function normalizePrivateReplyReference(value) {
+  if (!value || typeof value !== 'object') return null;
+  const id = String(value.id || '').slice(0, 40);
+  const username = String(value.username || '').trim().slice(0, MAX_USERNAME_LENGTH);
+  const text = String(value.text || '').slice(0, MAX_MESSAGE_LENGTH);
+  if (!id || !username || !text) return null;
+  return {
+    id,
+    username,
+    text,
+    private: Boolean(value.private),
+    unavailable: value.unavailable === true
+  };
+}
+
 function sanitizeProfanity(text) {
   if (!text) return text;
   return text.replace(/\b([a-zA-ZáäčďéíĺľňóôŕšťúýžÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ]+)\b/g, (match) => {
@@ -1964,12 +1979,38 @@ io.on('connection', (socket) => {
       registerAntivirusStrike(socket, user, dangerous);
       return;
     }
+    const room = normalizeRoomName(data && data.room ? data.room : socket.data.room || 'Spoločná');
+    let replyTo;
+    if (data && data.replyToId != null && String(data.replyToId)) {
+      const replyToId = String(data.replyToId).slice(0, 40);
+      const originalMessage = messages.find((message) => (
+        String(message.id) === replyToId
+        && !message.private
+        && !message.system
+        && normalizeRoomName(message.room || 'Spoločná') === room
+      ));
+      replyTo = originalMessage
+        ? {
+          id: originalMessage.id,
+          username: originalMessage.username,
+          text: originalMessage.text,
+          private: false
+        }
+        : {
+          id: replyToId,
+          username: 'Neznámy autor',
+          text: 'Pôvodná správa už nie je dostupná.',
+          private: false,
+          unavailable: true
+        };
+    }
     const msg = {
       id: Date.now(),
       username: user.username || 'Správca',
       text: sanitizeProfanity(cleanedText),
       timestamp: new Date().toISOString(),
-      room: normalizeRoomName(data && data.room ? data.room : socket.data.room || 'Spoločná'),
+      room,
+      ...(replyTo ? { replyTo } : {}),
       reactions: {}
     };
     messages.push(msg);
@@ -2060,6 +2101,7 @@ io.on('connection', (socket) => {
       return;
     }
     const targetUsername = String(toId) === 'robot' ? ROBOT_NAME : (users.get(toId) ? users.get(toId).username : '');
+    const replyTo = normalizePrivateReplyReference(data && data.replyTo);
     if (String(toId) === 'robot' || targetUsername === ROBOT_NAME) {
       const robotActivated = data && data.robotActivated === true;
       if (!robotActivated) {
@@ -2070,10 +2112,12 @@ io.on('connection', (socket) => {
       const robotMessage = {
         id: Date.now(),
         from: ROBOT_NAME,
+        fromId: 'robot',
         to: user.username,
         text: robotReply,
         timestamp: new Date().toISOString(),
-        self: false
+        self: false,
+        ...(replyTo ? { replyTo } : {})
       };
       socket.emit('receive-private-message', {
         ...robotMessage,
@@ -2087,10 +2131,12 @@ io.on('connection', (socket) => {
     const payload = {
       id: Date.now(),
       from: user.username,
+      fromId: socket.id,
       to: toId,
       text: sanitizeProfanity(text),
       timestamp: new Date().toISOString(),
-      self: false
+      self: false,
+      ...(replyTo ? { replyTo } : {})
     };
 
     const targetSocket = io.sockets.sockets.get(toId);

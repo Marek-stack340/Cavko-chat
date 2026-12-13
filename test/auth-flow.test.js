@@ -147,6 +147,16 @@ test('chat account authentication protects moderator access and roles', { timeou
   const [usersWithAvatar] = await userListWithAvatar;
   assert.equal(usersWithAvatar.find((user) => user.username === 'mod').avatarDataUrl, avatarDataUrl);
 
+  const userListWithoutAvatar = waitForSocketEvent(guestSocket, 'user-list', (users) => (
+    users.some((user) => user.username === 'mod' && !user.avatarDataUrl)
+  ));
+  const avatarRemoval = new Promise((resolve) => {
+    guestSocket.emit('profile:avatar:update', { avatarDataUrl: '' }, resolve);
+  });
+  assert.deepEqual(await avatarRemoval, { ok: true });
+  const [usersWithoutAvatar] = await userListWithoutAvatar;
+  assert.equal(usersWithoutAvatar.find((user) => user.username === 'mod').avatarDataUrl, null);
+
   const invalidAvatarUpdate = new Promise((resolve) => {
     guestSocket.emit('profile:avatar:update', { avatarDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' }, resolve);
   });
@@ -190,11 +200,58 @@ test('chat account authentication protects moderator access and roles', { timeou
   const [publicMessage] = await publicMessageEvent;
   assert.equal(publicMessage.text, publicEmailMessage);
 
+  const publicReplyEvent = waitForSocketEvent(ownerSocket, 'receive-message', (message) => message.text === 'Odpoveď na verejnú správu');
+  viewerSocket.emit('send-message', {
+    text: 'Odpoveď na verejnú správu',
+    room: 'Spoločná',
+    replyToId: publicMessage.id
+  });
+  const [publicReply] = await publicReplyEvent;
+  assert.deepEqual(publicReply.replyTo, {
+    id: publicMessage.id,
+    username: 'viewer',
+    text: publicEmailMessage,
+    private: false
+  });
+
+  const clearChatEvent = waitForSocketEvent(viewerSocket, 'clear-chat');
+  ownerSocket.emit('clear-chat');
+  await clearChatEvent;
+  const missingSourceReplyEvent = waitForSocketEvent(ownerSocket, 'receive-message', (message) => message.text === 'Odpoveď na odstránenú správu');
+  viewerSocket.emit('send-message', {
+    text: 'Odpoveď na odstránenú správu',
+    room: 'Spoločná',
+    replyToId: publicMessage.id
+  });
+  const [missingSourceReply] = await missingSourceReplyEvent;
+  assert.equal(missingSourceReply.replyTo.unavailable, true);
+  assert.equal(missingSourceReply.replyTo.text, 'Pôvodná správa už nie je dostupná.');
+
   const privateEmailMessage = 'Môj email je email@example.com';
   const privateMessageEvent = waitForSocketEvent(ownerSocket, 'receive-private-message', (message) => message.from === 'viewer');
   viewerSocket.emit('send-private-message', { to: ownerSocket.id, text: privateEmailMessage });
   const [privateMessage] = await privateMessageEvent;
   assert.equal(privateMessage.text, privateEmailMessage);
+
+  const privateReplyEvent = waitForSocketEvent(viewerSocket, 'receive-private-message', (message) => message.from === 'OwnerOne' && message.text === 'Odpoveď na súkromnú správu');
+  ownerSocket.emit('send-private-message', {
+    to: viewerSocket.id,
+    text: 'Odpoveď na súkromnú správu',
+    replyTo: {
+      id: privateMessage.id,
+      username: 'viewer',
+      text: privateEmailMessage,
+      private: true
+    }
+  });
+  const [privateReply] = await privateReplyEvent;
+  assert.deepEqual(privateReply.replyTo, {
+    id: String(privateMessage.id),
+    username: 'viewer',
+    text: privateEmailMessage,
+    private: true,
+    unavailable: false
+  });
 
   const quizInviteEvent = waitForSocketEvent(viewerSocket, 'quiz:invite');
   ownerSocket.emit('quiz:create-invite', { description: '10 otázok zo všeobecných vedomostí.' });

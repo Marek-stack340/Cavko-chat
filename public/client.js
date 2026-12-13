@@ -11,6 +11,11 @@ const messagesDiv = document.getElementById('messages');
 const sendBtn = document.getElementById('send-btn');
 const quickQuizBtn = document.getElementById('quick-quiz-btn');
 const messageInput = document.getElementById('message-input');
+const replyPreview = document.getElementById('reply-preview');
+const replyPreviewAuthor = document.getElementById('reply-preview-author');
+const replyPreviewText = document.getElementById('reply-preview-text');
+const replyCancelButton = document.getElementById('reply-cancel');
+let replyTarget = null;
 const activeUsersCount = document.getElementById('active-users-count');
 const usersList = document.getElementById('users-list');
 const currentUsernameDisplay = document.getElementById('current-username-display');
@@ -55,6 +60,7 @@ const profileCancelBtn = document.getElementById('profile-cancel');
 const profileSaveBtn = document.getElementById('profile-save');
 const profileAvatarInput = document.getElementById('profile-avatar-input');
 const profileAvatarPreview = document.getElementById('profile-avatar-preview');
+const profileAvatarRemove = document.getElementById('profile-avatar-remove');
 const profileAvatarEmpty = document.getElementById('profile-avatar-empty');
 const profileBioInput = document.getElementById('profile-bio');
 const profileAgeInput = document.getElementById('profile-age');
@@ -84,6 +90,9 @@ const gameLauncherButton = document.getElementById('game-launch-button');
 const gameModal = document.getElementById('game-modal');
 const gameTitle = document.getElementById('game-title');
 const gameBody = document.getElementById('game-body');
+const adventCalendarModal = document.getElementById('advent-calendar-modal');
+const adventCalendarContent = document.getElementById('advent-calendar-content');
+const adventCalendarClose = document.getElementById('advent-calendar-close');
 let ticTacToeJoinPending = false;
 const gameClose = document.getElementById('game-close');
 const topicNameInput = document.getElementById('topic-name-input');
@@ -1171,6 +1180,12 @@ function saveProfileData(data) {
   localStorage.setItem('chatProfileV1', JSON.stringify(data));
 }
 function resizeProfileAvatarSource(source) {
+  const originalMatch = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
+  if (originalMatch) {
+    const base64 = originalMatch[1];
+    const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+    if (base64.length * 3 / 4 - padding <= 64 * 1024) return Promise.resolve(source);
+  }
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onerror = () => reject(new Error('Súbor nie je platný obrázok.'));
@@ -1232,10 +1247,12 @@ function renderProfileForm() {
       profileAvatarPreview.src = data.avatarDataUrl;
       profileAvatarPreview.style.display = 'block';
       profileAvatarEmpty.style.display = 'none';
+      if (profileAvatarRemove) profileAvatarRemove.style.display = 'grid';
     } else {
       profileAvatarPreview.removeAttribute('src');
       profileAvatarPreview.style.display = 'none';
       profileAvatarEmpty.style.display = 'flex';
+      if (profileAvatarRemove) profileAvatarRemove.style.display = 'none';
     }
   }
 }
@@ -1256,6 +1273,8 @@ let newsHistoryEntries = loadNewsHistoryEntries();
 let lastClearTime = Number(localStorage.getItem('chatClearAt') || 0) || 0;
 let countdownState = null;
 let profilePhotoPromptShown = false;
+let profilePhotoPromptPending = false;
+let adventCalendarShown = false;
 let quizLobbyPlayers = new Set();
 let activeWordGame = null;
 let quizRoundState = null;
@@ -1445,7 +1464,8 @@ const createRoomInput = document.getElementById('create-room');
 const createRoomBtn = document.getElementById('create-room-btn');
 const roomsList = document.querySelector('.rooms-list');
 const emojiLine = document.getElementById('emoji-line');
-const emojiSet = ['🙂', '😃', '😍', '😎', '😏', '😡', '😂', '🙃', '😮'];
+const emojiToggleButton = document.getElementById('emoji-toggle');
+const emojiSet = ['🙂', '😃', '😍', '😎', '😏', '😡', '😂', '🙃', '😮', '👋'];
 const reactionSet = ['👍', '❤️', '😂', '😮', '😡'];
 const diceRiddles = [
   { value: 1, text: 'Hádanka: Čo je to, čo máš v rukách, ale nikdy nevidíš?' },
@@ -1751,8 +1771,121 @@ function openGameModal(title) {
 
 function closeGameModal() {
   if (!gameModal) return;
+  if (quizRoundState) {
+    if (quizRoundState.timer) clearInterval(quizRoundState.timer);
+    quizRoundState.finished = true;
+    quizRoundState = null;
+  }
   gameModal.style.display = 'none';
   gameModal.setAttribute('aria-hidden', 'true');
+}
+
+function closeAdventCalendar() {
+  if (adventCalendarModal) {
+    adventCalendarModal.style.display = 'none';
+    adventCalendarModal.setAttribute('aria-hidden', 'true');
+  }
+  if (profilePhotoPromptPending) {
+    profilePhotoPromptPending = false;
+    openProfilePhotoPrompt();
+  }
+}
+
+const ADVENT_CALENDAR_TIME_ZONE = 'Europe/Bratislava';
+const ADVENT_CALENDAR_MESSAGES = [
+  'Dopraj si dnes chvíľu pokoja a šálku niečoho teplého.',
+  'Pošli milú správu niekomu, na koho často myslíš.',
+  'Pusť si obľúbenú zimnú pesničku a zaspievaj si.',
+  'Nájdi si dnes chvíľku na oddych bez obrazovky.',
+  'Poteš niekoho úprimným komplimentom.',
+  'Daj si niečo dobré a vychutnaj si každé sústo.',
+  'Zavolaj alebo napíš niekomu, koho si dlho nepočul.',
+  'Pozri si večer svoj obľúbený vianočný film.',
+  'Urob si krátku prechádzku a nadýchaj sa čerstvého vzduchu.',
+  'Spomeň si na jednu peknú vec, ktorá sa ti tento rok podarila.',
+  'Dnes niekomu pomôž s maličkosťou.',
+  'Zapáľ si svetielka a vytvor si príjemnú atmosféru.',
+  'Dopraj si chvíľu s knihou alebo obľúbeným príbehom.',
+  'Podeľ sa o niečo dobré s človekom vo svojom okolí.',
+  'Vyber si jednu vec, za ktorú si dnes vďačný.',
+  'Urob si prestávku a ponaťahuj sa.',
+  'Priprav malé prekvapenie pre niekoho blízkeho.',
+  'Pusti si veselú pesničku a zatancuj si.',
+  'Dnes si zaslúžiš pochvalu. Povedz si ju nahlas.',
+  'Vychutnaj si chvíľu ticha a pokojný večer.',
+  'Zaspomínaj si na svoju najkrajšiu zimnú spomienku.',
+  'Pošli niekomu úsmev, aj keď len cez správu.',
+  'Nechaj si dnes viac času na to, čo ťa teší.',
+  'Prajem ti krásne Vianoce plné pokoja a radosti.'
+];
+
+function getAdventCalendarDate() {
+  return Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: ADVENT_CALENDAR_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date()).map((part) => [part.type, part.value]));
+}
+
+function loadAdventOpenedDays(storageKey) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    return new Set(Array.isArray(stored) ? stored.filter((day) => Number.isInteger(day) && day >= 1 && day <= 24) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function renderAdventCalendar() {
+  const date = getAdventCalendarDate();
+  const year = date.year;
+  const currentDay = date.month === '12' ? Math.min(Number(date.day), 24) : 0;
+  const userKey = encodeURIComponent(currentUsername || 'guest');
+  const storageKey = `chatAdventCalendarV1:${userKey}:${year}`;
+  const openedDays = loadAdventOpenedDays(storageKey);
+
+  if (!adventCalendarModal || !adventCalendarContent) return;
+  adventCalendarModal.style.display = 'flex';
+  adventCalendarModal.setAttribute('aria-hidden', 'false');
+  adventCalendarContent.innerHTML = `
+    <section class="advent-calendar" aria-label="Adventný kalendár ${year}">
+      <header class="advent-calendar-header">
+        <img class="advent-calendar-garland" src="/advent-calendar-art.svg" alt="" aria-hidden="true">
+        <p class="advent-calendar-eyebrow">1. - 24. december ${year}</p>
+        <h2 id="advent-calendar-title">Adventný kalendár</h2>
+        <p class="advent-calendar-intro">${currentDay ? `Dnes môžeš otvoriť iba okienko č. ${currentDay}. Staršie dni sa už otvoriť nedajú.` : 'Otváranie okienok sa začne 1. decembra.'}</p>
+      </header>
+      <div class="advent-calendar-doors" role="group" aria-label="Adventné okienka">
+        ${Array.from({ length: 24 }, (_, index) => {
+          const day = index + 1;
+          const unlocked = day === currentDay;
+          const opened = openedDays.has(day);
+          const label = `${day}. december${unlocked ? (opened ? ', otvorené' : ', otvoriť') : ', zamknuté'}`;
+          return `<button class="advent-door${unlocked ? ' is-unlocked' : ' is-locked'}${opened ? ' is-opened' : ''}" type="button" data-advent-day="${day}" aria-label="${label}" ${unlocked ? '' : 'disabled'}><span class="advent-door-number">${day}</span><span class="advent-door-mark" aria-hidden="true">${opened ? '✦' : unlocked ? '·' : '•'}</span></button>`;
+        }).join('')}
+      </div>
+      <p class="advent-calendar-message" id="advent-calendar-message" aria-live="polite">${currentDay ? 'Vyber si jedno z odomknutých okienok.' : 'Tešíme sa na december!'}</p>
+    </section>
+  `;
+
+  adventCalendarContent.querySelectorAll('[data-advent-day]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const day = Number(button.getAttribute('data-advent-day'));
+      if (day > currentDay) return;
+      openedDays.add(day);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(Array.from(openedDays).sort((a, b) => a - b)));
+      } catch (_) {
+      }
+      button.classList.add('is-opened');
+      button.setAttribute('aria-label', `${day}. december, otvorené`);
+      const mark = button.querySelector('.advent-door-mark');
+      if (mark) mark.textContent = '✦';
+      const message = adventCalendarContent.querySelector('#advent-calendar-message');
+      if (message) message.textContent = `${day}. december: ${ADVENT_CALENDAR_MESSAGES[day - 1]}`;
+    });
+  });
 }
 
 function renderGameLauncher() {
@@ -2741,8 +2874,66 @@ function storePublicMessage(message) {
   publicMessageHistory.push(message);
 }
 
+function clearReplyTarget() {
+  replyTarget = null;
+  if (replyPreview) replyPreview.style.display = 'none';
+  if (replyPreviewAuthor) replyPreviewAuthor.textContent = '';
+  if (replyPreviewText) replyPreviewText.textContent = '';
+}
+
+function setReplyTarget(message) {
+  if (!message || message.id == null) return;
+  if (message.private && message.replyTargetId && String(message.replyTargetId) !== String(privateTargetId || '')) {
+    setPrivateTarget(message.replyTargetId, message.replyTargetName || message.username, message.replyTargetName === 'Chat');
+  }
+  replyTarget = {
+    id: String(message.id),
+    username: String(message.username || 'Neznámy autor'),
+    text: String(message.text || ''),
+    isPrivate: Boolean(message.private),
+    room: normalizeRoomName(message.room || currentRoom),
+    conversationId: message.private ? String(message.replyTargetId || privateTargetId || '') : ''
+  };
+  if (replyPreviewAuthor) replyPreviewAuthor.textContent = replyTarget.username;
+  if (replyPreviewText) {
+    const preview = replyTarget.text.replace(/\s+/g, ' ').trim();
+    replyPreviewText.textContent = preview.length > 140 ? `${preview.slice(0, 137)}...` : preview;
+  }
+  if (replyPreview) replyPreview.style.display = 'flex';
+  messageInput?.focus();
+}
+
+function getReplyReference() {
+  if (!replyTarget) return undefined;
+  return {
+    id: replyTarget.id,
+    username: replyTarget.username,
+    text: replyTarget.text.slice(0, 280),
+    private: replyTarget.isPrivate
+  };
+}
+
+function scrollToRepliedMessage(reply) {
+  if (!reply || reply.unavailable) {
+    showToast('Pôvodná správa už nie je dostupná.');
+    return;
+  }
+  const original = Array.from(messagesDiv.querySelectorAll('.msg[data-message-id]')).find((message) => (
+    message.dataset.messageId === String(reply.id)
+    && message.dataset.messagePrivate === String(Boolean(reply.private))
+  ));
+  if (!original) {
+    showToast('Pôvodná správa už nie je dostupná v tomto zobrazení.');
+    return;
+  }
+  original.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  original.classList.add('reply-target-highlight');
+  setTimeout(() => original.classList.remove('reply-target-highlight'), 1400);
+}
+
 function setActiveRoom(roomName, options = {}) {
   const nextRoom = normalizeRoomName(roomName);
+  if (replyTarget && !replyTarget.isPrivate && replyTarget.room !== nextRoom) clearReplyTarget();
   currentRoom = nextRoom;
   localStorage.setItem('chatCurrentRoom', currentRoom);
   updateRoomHighlight();
@@ -2826,18 +3017,49 @@ function addMessage(m) {
     <div class="from"><strong>${escapeHtml(m.username)}</strong></div>
     ${privateLabel}
     <div class="text">${escapeHtml(m.text)}</div>
-    <div class="meta">${new Date(m.timestamp || Date.now()).toLocaleString()}</div>
   `;
+
+  if (m.replyTo && typeof m.replyTo === 'object') {
+    const quote = document.createElement('button');
+    quote.type = 'button';
+    quote.className = `reply-quote${m.replyTo.unavailable ? ' unavailable' : ''}`;
+    quote.setAttribute('aria-label', `Citovaná správa od ${String(m.replyTo.username || 'Neznámy autor')}`);
+    const quoteAuthor = document.createElement('strong');
+    quoteAuthor.textContent = String(m.replyTo.username || 'Neznámy autor');
+    const quoteText = document.createElement('span');
+    quoteText.textContent = String(m.replyTo.text || 'Pôvodná správa už nie je dostupná.');
+    quote.append(quoteAuthor, quoteText);
+    quote.addEventListener('click', () => scrollToRepliedMessage(m.replyTo));
+    bubble.insertBefore(quote, bubble.querySelector('.text'));
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = new Date(m.timestamp || Date.now()).toLocaleString();
+  bubble.appendChild(meta);
 
   if (!m.private) {
     const reactionRow = buildReactionRow(m.id, m.reactions || {});
     bubble.appendChild(reactionRow);
   }
 
+  if (m.id != null) {
+    const actions = document.createElement('div');
+    actions.className = 'bubble-actions';
+    const replyButton = document.createElement('button');
+    replyButton.type = 'button';
+    replyButton.className = 'reply-button';
+    replyButton.textContent = 'Odpovedať';
+    replyButton.addEventListener('click', () => setReplyTarget(m));
+    actions.appendChild(replyButton);
+    bubble.appendChild(actions);
+  }
+
   d.appendChild(bubble);
   if (m.id) {
     d.dataset.messageId = String(m.id);
   }
+  d.dataset.messagePrivate = String(Boolean(m.private));
   messagesDiv.appendChild(d);
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
@@ -2975,10 +3197,17 @@ function updateUserList(users) {
     const cupSuffix = Number(user.goldCups) > 0 ? ` 🏆 ${user.goldCups}` : '';
     const identity = document.createElement('span');
     identity.className = 'room-user-identity';
-    const avatar = document.createElement('span');
-    avatar.className = 'room-user-avatar-fallback';
-    avatar.textContent = Array.from(name || '?')[0].toUpperCase();
-    avatar.setAttribute('aria-hidden', 'true');
+    const avatar = document.createElement(user.avatarDataUrl ? 'img' : 'span');
+    avatar.className = user.avatarDataUrl ? 'room-user-avatar' : 'room-user-avatar-fallback';
+    if (user.avatarDataUrl) {
+      avatar.src = user.avatarDataUrl;
+      avatar.alt = '';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.loading = 'lazy';
+    } else {
+      avatar.textContent = Array.from(name || '?')[0].toUpperCase();
+      avatar.setAttribute('aria-hidden', 'true');
+    }
     const nameSpan = document.createElement('span');
     nameSpan.className = 'room-user-name';
     nameSpan.textContent = `${name}${roleSuffix}${cupSuffix}`;
@@ -3118,6 +3347,10 @@ function setPrivateTarget(id, username, allowRobotActivation = false) {
     robotConversationEnabled = false;
   }
 
+  if (replyTarget?.isPrivate && replyTarget.conversationId && replyTarget.conversationId !== String(id)) {
+    clearReplyTarget();
+  }
+
   privateTargetId = id;
   privateTargetName = username;
   if (privateStatus && privateTargetNameDisplay) {
@@ -3142,6 +3375,7 @@ function activateRobotConversation(user) {
 }
 
 function clearPrivateTarget() {
+  if (replyTarget?.isPrivate) clearReplyTarget();
   privateTargetId = null;
   privateTargetName = null;
   robotConversationEnabled = false;
@@ -3317,10 +3551,17 @@ function initEmojiLine() {
     btn.type = 'button';
     btn.className = 'emoji-btn';
     btn.textContent = emoji;
+    btn.setAttribute('aria-label', `Vložiť ${emoji}`);
     btn.addEventListener('click', () => insertEmoji(emoji));
     emojiLine.appendChild(btn);
   });
 }
+
+emojiToggleButton?.addEventListener('click', () => {
+  if (!emojiLine) return;
+  emojiLine.hidden = !emojiLine.hidden;
+  emojiToggleButton.setAttribute('aria-expanded', String(!emojiLine.hidden));
+});
 
 
 function sendJoin() {
@@ -3347,18 +3588,7 @@ function publishProfileAvatar(avatarDataUrl) {
 
 function shareProfileAvatarAfterJoin() {
   const profile = loadProfileData();
-  const currentAvatar = profile.avatarDataUrl || '';
-  if (!currentAvatar) {
-    publishProfileAvatar('');
-    return;
-  }
-  resizeProfileAvatarSource(currentAvatar).then((avatarDataUrl) => {
-    const latestProfile = loadProfileData();
-    if (latestProfile.avatarDataUrl === currentAvatar) {
-      saveProfileData({ ...latestProfile, avatarDataUrl });
-    }
-    publishProfileAvatar(avatarDataUrl);
-  }).catch(() => {});
+  publishProfileAvatar(profile.avatarDataUrl || '');
 }
 
 function showRandomConversationTopic() {
@@ -3763,9 +3993,11 @@ function sendMessage() {
     socket.emit('send-private-message', {
       to: privateTargetId,
       text,
-      robotActivated: privateTargetName === 'Chat' ? robotConversationEnabled : undefined
+      robotActivated: privateTargetName === 'Chat' ? robotConversationEnabled : undefined,
+      replyTo: getReplyReference()
     });
     messageInput.value = '';
+    clearReplyTarget();
     clearPrivateTarget();
     return;
   }
@@ -3780,9 +4012,17 @@ function sendMessage() {
     updateActivityStats(currentUsername, { messages: 1 });
     socket.emit('send-private-message', {
       to: targetUser.id,
-      text
+      text,
+      replyTo: getReplyReference()
     });
     messageInput.value = '';
+    clearReplyTarget();
+    return;
+  }
+
+  if (replyTarget?.isPrivate) {
+    showToast('Odpoveď na súkromnú správu môžeš poslať iba v jej súkromnom rozhovore.');
+    clearReplyTarget();
     return;
   }
 
@@ -3792,9 +4032,11 @@ function sendMessage() {
     username: currentUsername,
     text,
     timestamp: new Date().toISOString(),
-    room: currentRoom
+    room: currentRoom,
+    replyToId: replyTarget ? replyTarget.id : undefined
   });
   messageInput.value = '';
+  clearReplyTarget();
 }
 
 socket.on('receive-private-message', (m) => {
@@ -3816,9 +4058,13 @@ socket.on('receive-private-message', (m) => {
   }
 
   addMessage({
+    id: m.id,
     username: m.self ? currentUsername : m.from,
     text: m.text,
     timestamp: m.timestamp,
+    replyTo: m.replyTo,
+    replyTargetId: m.from === 'Chat' ? 'robot' : (m.self ? m.to : m.fromId),
+    replyTargetName: m.from === 'Chat' ? 'Chat' : (m.self ? m.toUsername : m.from),
     private: true,
     self: m.self,
     toUsername: m.toUsername
@@ -3935,12 +4181,23 @@ profileModal?.addEventListener('click', (event) => {
 });
 profileCloseBtn?.addEventListener('click', closeProfileModal);
 profileCancelBtn?.addEventListener('click', closeProfileModal);
+replyCancelButton?.addEventListener('click', clearReplyTarget);
 profilePhotoPromptYes?.addEventListener('click', () => {
   closeProfilePhotoPrompt();
   openProfileModal();
   profileAvatarInput?.click();
 });
 profilePhotoPromptNo?.addEventListener('click', closeProfilePhotoPrompt);
+profileAvatarRemove?.addEventListener('click', () => {
+  const profile = loadProfileData();
+  saveProfileData({ ...profile, avatarDataUrl: '' });
+  publishProfileAvatar('');
+  profileAvatarPreview?.removeAttribute('src');
+  if (profileAvatarPreview) profileAvatarPreview.style.display = 'none';
+  if (profileAvatarEmpty) profileAvatarEmpty.style.display = 'flex';
+  if (profileAvatarRemove) profileAvatarRemove.style.display = 'none';
+  if (profileAvatarInput) profileAvatarInput.value = '';
+});
 profileAvatarInput?.addEventListener('change', (event) => {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
@@ -3957,6 +4214,7 @@ profileAvatarInput?.addEventListener('change', (event) => {
       profileAvatarPreview.src = dataUrl;
       profileAvatarPreview.style.display = 'block';
     }
+    if (profileAvatarRemove) profileAvatarRemove.style.display = 'grid';
     if (profileAvatarEmpty) {
       profileAvatarEmpty.style.display = 'none';
     }
