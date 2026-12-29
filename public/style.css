@@ -518,6 +518,13 @@ body.ban-screen-active{overflow:hidden}
 .help-label{background:#edf4ff;color:#1d4ed8;font-weight:800;padding:10px 12px;width:86px;vertical-align:top;white-space:nowrap}
 .help-table td:last-child{background:#fff;padding:10px 12px;line-height:1.6;color:#334155}
 .help-close{position:absolute;top:10px;right:12px;background:rgba(15,23,42,0.06);border:none;border-radius:8px;width:32px;height:32px;font-size:1.35rem;cursor:pointer;color:#334155;line-height:1;z-index:1}
+.gallery-modal{max-width:860px}
+.gallery-body{padding:16px 18px 20px}
+.gallery-year-group{margin-bottom:18px}
+.gallery-year-title{margin:0 0 10px;font-size:1.1rem;color:#1f2937}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gallery-grid img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid rgba(148,163,184,0.3);box-shadow:0 10px 20px rgba(15,23,42,0.1)}
+.gallery-empty{grid-column:1/-1;color:#64748b;font-size:0.9rem;margin:0}
 .help-close:hover{background:rgba(15,23,42,0.1)}
 
 .news-history-backdrop{position:fixed;inset:0;background:rgba(30,20,10,0.45);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:1090}

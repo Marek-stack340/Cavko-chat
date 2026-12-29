@@ -5149,6 +5149,20 @@ navHelp?.addEventListener('click', (event) => {
   const isOpen = overlay.style.display !== 'none';
   overlay.style.display = isOpen ? 'none' : 'flex';
 });
+document.getElementById('nav-gallery')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  const overlay = document.getElementById('gallery-overlay');
+  if (!overlay) return;
+  const isOpen = overlay.style.display !== 'none';
+  overlay.style.display = isOpen ? 'none' : 'flex';
+});
+document.getElementById('gallery-close')?.addEventListener('click', () => {
+  const overlay = document.getElementById('gallery-overlay');
+  if (overlay) overlay.style.display = 'none';
+});
+document.getElementById('gallery-overlay')?.addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.style.display = 'none';
+});
 document.getElementById('help-close')?.addEventListener('click', () => {
   const overlay = document.getElementById('help-overlay');
   if (overlay) overlay.style.display = 'none';

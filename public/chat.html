@@ -121,6 +121,22 @@
         <p class="help-intro">Všetky dostupné príkazy nájdeš v sekcii <strong>Príkazy</strong> v pravom paneli chatu. Návod tu popisuje hlavné spôsoby komunikácie, zatiaľ čo samotné príkazy sú sústredené v paneli na boku.</p>
       </div>
     </div>
+    <div id="gallery-overlay" class="help-overlay" style="display:none;">
+      <div class="help-modal gallery-modal">
+        <button id="gallery-close" class="help-close" aria-label="Zatvoriť">&times;</button>
+        <div class="help-header-bar">
+          <span>📷 Galéria</span>
+        </div>
+        <div id="gallery-body" class="gallery-body">
+          <div class="gallery-year-group">
+            <h3 class="gallery-year-title">2026</h3>
+            <div class="gallery-grid" id="gallery-grid-2026">
+              <img src="/gallery/2026-chat.png" alt="Čavko chat 2026" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="app chat-app">
       <header class="chat-header">
         <div class="topbar-left">
@@ -136,6 +152,7 @@
           <a href="/chat" id="nav-ignore">Ignorovaní</a>
           <a href="/chat" id="nav-settings">Nastavenia</a>
           <a href="/chat" id="nav-help">Návod</a>
+          <a href="/chat" id="nav-gallery">Galéria</a>
           <button id="commands-toggle" class="commands-toggle" type="button">Príkazy</button>
           <button id="moderation-center-btn" class="moderation-btn" type="button" style="display:none;">Centrum moderácie</button>
           <button id="moderation-bell-btn" class="moderation-bell" type="button" aria-label="Notifikácie">
