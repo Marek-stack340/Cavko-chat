@@ -3603,14 +3603,22 @@ function notifyIncomingMessage(fromName, previewText) {
   const title = 'Čavko chat';
   const body = fromName ? `${fromName}: ${previewText || 'nova sprava'}` : (previewText || 'Nova sprava');
 
+  const showNotification = () => {
+    try {
+      new Notification(title, { body });
+    } catch (error) {
+      // Android nepodporuje konštruktor Notification(), tichô to ignorujeme.
+    }
+  };
+
   if (Notification.permission === 'granted') {
-    new Notification(title, { body });
+    showNotification();
     return;
   }
   if (Notification.permission !== 'denied') {
     Notification.requestPermission().then((perm) => {
       if (perm === 'granted') {
-        new Notification(title, { body });
+        showNotification();
       }
     }).catch(() => {});
   }
