@@ -286,8 +286,8 @@ body.ban-screen-active{overflow:hidden}
 .sidebar-block.compact{padding:10px 12px}
 .fireworks{position:fixed;inset:0;z-index:2000;pointer-events:none;background:rgba(2,6,23,0.75)}
 .fireworks canvas{display:block}
-.fireworks-text{position:absolute;top:45%;left:0;right:0;padding:0 16px;color:#ffd166;font-size:clamp(2rem,7vw,4.5rem);font-weight:900;text-align:center;text-shadow:0 0 18px rgba(255,209,102,0.8)}
-.fireworks.is-big .fireworks-text{font-size:clamp(2.6rem,10vw,7rem)}
+.fireworks-text{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);padding:0 8px;white-space:nowrap;color:#ffd166;font-size:min(6vw,4.5rem);font-weight:900;text-align:center;text-shadow:0 0 18px rgba(255,209,102,0.8)}
+.fireworks.is-big .fireworks-text{font-size:min(6.8vw,7rem)}
 .countdown{padding:10px 14px;border-radius:14px;background:#0f172a;color:#ffd166;font-weight:800;text-align:center}
 .countdown strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
 .commands-list{padding-left:16px;margin:0;color:var(--sidebar-text);line-height:1.5;font-size:0.82rem}
