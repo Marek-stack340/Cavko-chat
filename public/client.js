@@ -2770,6 +2770,7 @@ function normalizeQuizAnswer(value) {
 function openGameModal(title) {
   if (!gameModal || !gameTitle || !gameBody) return;
   gameTitle.textContent = title;
+  gameModal.classList.toggle('is-quiz', /kvíz$/i.test(title));
   gameModal.style.display = 'flex';
   gameModal.setAttribute('aria-hidden', 'false');
 }
@@ -4504,6 +4505,7 @@ function addRoomToList(name, options = {}) {
 }
 
 // Handle delete clicks (delegation)
+let roomNoticeTimer;
 roomsList?.addEventListener('click', (e) => {
   const btn = e.target.closest('.room-delete');
   const roomEl = e.target.closest('.room-item');
@@ -4511,7 +4513,10 @@ roomsList?.addEventListener('click', (e) => {
   if (btn) {
     const isPermanent = roomEl.getAttribute('data-permanent') === 'true';
     if (isPermanent) {
-      showToast('Neblbni, stálu miestnosť neni možné zrušiť');
+      const notice = document.getElementById('room-delete-notice');
+      notice.hidden = false;
+      clearTimeout(roomNoticeTimer);
+      roomNoticeTimer = setTimeout(() => { notice.hidden = true; }, 4000);
       return;
     }
     const removedRoom = normalizeRoomName(roomEl.dataset.roomName || roomEl.textContent.replace('✕', ''));
@@ -4709,6 +4714,59 @@ socket.on('quiz:daily-start', ({ dailyKey } = {}) => {
     onFinish: () => showQuizRound(dailyQuizQuestions, 25, 'Denný kvíz')
   });
 });
+
+const YEAR_QUIZ_START = Date.parse('2026-12-31T18:10:00+01:00');
+const YEAR_QUIZ_UNTIL = YEAR_QUIZ_START + 15 * 60 * 1000;
+const YEAR_QUIZ_KEY = 'chatYearQuiz2026';
+const yearQuizQuestions = [
+  { category: 'Začiatky', question: 'V ktorom mesiaci roku 2026 vznikol tento chat?', answer: 'máj', altAnswers: ['5', 'v máji'] },
+  { category: 'Začiatky', question: 'Ako sa chat volal, kým sa nepremenoval na Čavko chat?', answer: 'Oddych chat', altAnswers: ['Oddych'] },
+  { category: 'Novinky', question: 'Na akej doméne dnes beží Čavko chat?', answer: 'cavko.sk' },
+  { category: 'Novinky', question: 'Ako sa volá funkcia, cez ktorú posíelaš odkazy?', answer: 'Odkazovač' },
+  { category: 'Novinky', question: 'Ako sa volá chatbot v Čavko chate?', answer: 'Chat' },
+  { category: 'Prihlasovanie', question: 'Účtom ktorej firmy pribudlo možnosť prihlásenia?', answer: 'Google' },
+  { category: 'Hry', question: 'Aký zlatý predmet získaš za 7 dní po sebe?', answer: 'pohár', altAnswers: ['zlatý pohár'] },
+  { category: 'Hry', question: 'Koľko políčok na šírku majú piškvorky v chate?', answer: '10', altAnswers: ['desať'] },
+  { category: 'Moderácia', question: 'Ktorá rola dostala pri mene štít?', answer: 'moderátor' },
+  { category: 'Galéria', question: 'V ktorom mesiaci pribudla do chatu galéria?', answer: 'december', altAnswers: ['12', 'v decembri'] },
+  { category: 'Začiatky', question: 'Aká bola farba chatu pred tým, ako sa v máji zmenila na oranžovú?', answer: 'zelená' },
+  { category: 'Začiatky', question: 'Akými znakmi začal chat v máji nahrádzať nadávky?', answer: 'mriežky', altAnswers: ['mriežkami', 'hashtag', 'hashtagy', 'hashtagmi'] },
+  { category: 'Začiatky', question: 'Aké slovo v júni blikalo v hlavičke dúhovými farbami?', answer: 'posteľ' },
+  { category: 'Začiatky', question: 'Ako sa volal prvý AI bot v chate?', answer: 'Oddych-AI', altAnswers: ['Oddych AI'] },
+  { category: 'Začiatky', question: 'Cez akú službu pribudli v júni finančné príspevky?', answer: 'Ko-fi', altAnswers: ['Kofi'] },
+  { category: 'Leto', question: 'Ako sa volal júlový príkaz na hromadné premenovanie, ktorý zasa zmizol?', answer: 'koza', altAnswers: ['.koza'] },
+  { category: 'Novinky', question: 'Cez akú službu bežala adresa chatu pred doménou cavko.sk?', answer: 'DuckDNS', altAnswers: ['Duck DNS'] },
+  { category: 'Hry', question: 'Ako sa volá hra, v ktorej zbieraš jablká?', answer: 'Hadík', altAnswers: ['had'] },
+  { category: 'Hry', question: 'Ako sa po slovensky volá hra s krížikmi a krúžkami v chate?', answer: 'Piškvorky' },
+  { category: 'Vianoce', question: 'Koľko okienok mal adventný kalendár v chate?', answer: '24', altAnswers: ['dvadsaťštyri'] },
+  { category: 'Kvízy', question: 'O ktorej hodine ráno začína denný kvíz?', answer: '9', altAnswers: ['9:00', '09:00', 'o 9'] },
+  { category: 'Kvízy', question: 'Koľko otázok má denný kvíz?', answer: '25', altAnswers: ['dvadsaťpäť'] },
+  { category: 'Správy', question: 'Koľko rôznych smajlíkov môžeš dať ako reakciu na správu?', answer: '5', altAnswers: ['päť'] },
+  { category: 'Prihlasovanie', question: 'Ako vstúpiš do chatu, keď necháš heslo prázdne?', answer: 'hosť', altAnswers: ['ako hosť'] },
+  { category: 'Prihlasovanie', question: 'Aký kód potrebuješ na obnovu zabudnutého hesla?', answer: 'záchranný', altAnswers: ['záchranný kód'] },
+  { category: 'Príkazy', question: 'Aký príkaz ťa označí, že si na chvíľu preč?', answer: '.prec', altAnswers: ['prec'] },
+  { category: 'Novinky', question: 'Ako sa volá tabuľka vstupov na úvodnej stránke?', answer: 'Rebríček návštev', altAnswers: ['rebríček'] },
+  { category: 'Silvester', question: 'Ktorú hru na Silvestra z chatu odstránili?', answer: 'Kocky' },
+  { category: 'Silvester', question: 'Ktoré mesto je na tapete chatu?', answer: 'Bratislava' },
+  { category: 'Silvester', question: 'O koľkej hodine sa začala silvestrovská párty?', answer: '18', altAnswers: ['18:00', 'o 18', '6'] }
+];
+
+function startYearQuiz() {
+  addMessage({ system: true, text: 'Začína sa kvíz o tom, čo sa v Čavko chate dialo v roku 2026!', timestamp: new Date().toISOString() });
+  startCountdown(10, {
+    headline: 'Čavko chat v roku 2026',
+    finishText: 'Štart!',
+    onFinish: () => showQuizRound(yearQuizQuestions, yearQuizQuestions.length, 'Čavko kvíz')
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  if (now < YEAR_QUIZ_START || now >= YEAR_QUIZ_UNTIL || !currentUsername || localStorage.getItem(YEAR_QUIZ_KEY)) return;
+  localStorage.setItem(YEAR_QUIZ_KEY, '1');
+  startYearQuiz();
+}, 1000);
+if (new URLSearchParams(window.location.search).has('kviz')) setTimeout(startYearQuiz, 1500);
 
 socket.on('weekly-challenge:state', ({ streakDays = 0, daysToGoldCup = 7, goldCups = 0 } = {}) => {
   weeklyChallengeProgress = { streakDays, daysToGoldCup, goldCups };
@@ -4968,7 +5026,7 @@ function sendMessage() {
     if (!canManageRooms()) {
       addMessage({
         system: true,
-        text: 'Neblbni, stálu miestnosť neni možné zrušiť',
+        text: 'Neblbni, stálu miestnosť neni možné zrušiť!',
         timestamp: new Date().toISOString()
       });
       messageInput.value = '';
