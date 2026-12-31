@@ -61,4 +61,16 @@ test('only the author can delete a guest message', { timeout: 20000 }, async (t)
   const removed = next(other, 'message-deleted');
   author.emit('delete-message', { messageId: id });
   assert.equal((await removed).messageId, id);
+
+  const outsider = await join('cudzi');
+  const incoming = next(other, 'receive-private-message');
+  author.emit('send-private-message', { to: other.id, text: 'tajne' });
+  const secret = await incoming;
+  let leaked = false;
+  outsider.on('message-reaction-updated', () => { leaked = true; });
+  outsider.emit('toggle-reaction', { messageId: secret.id, emoji: '👍', private: true });
+  const update = next(author, 'message-reaction-updated');
+  other.emit('toggle-reaction', { messageId: secret.id, emoji: '❤️', private: true });
+  assert.deepEqual((await update).reactions, { '❤️': ['iny'] });
+  assert.equal(leaked, false);
 });

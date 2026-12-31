@@ -188,6 +188,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const messages = [];
 const messageAuthors = new WeakMap();
+const privateReactions = new Map();
+const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😡'];
+
+function trackPrivateMessage(id, ...socketIds) {
+  privateReactions.set(id, { id, members: new Set(socketIds), reactions: {} });
+  if (privateReactions.size > 1000) privateReactions.delete(privateReactions.keys().next().value);
+}
 const users = new Map();
 const robotUser = { id: 'robot', username: ROBOT_NAME, role: 'bot' };
 const QUIZ_INVITE_DURATION_MS = 5 * 60 * 1000;
@@ -436,6 +443,7 @@ function sendDailyQuizInvitation(targetUser) {
     self: false,
     dailyQuizInvite: true
   };
+  trackPrivateMessage(payload.id, targetUser.id);
   targetSocket.emit('receive-private-message', payload);
 }
 
@@ -2258,8 +2266,12 @@ io.on('connection', (socket) => {
 
     const messageId = Number(data.messageId);
     const emoji = data.emoji.toString();
-    const message = messages.find((m) => Number(m.id) === messageId);
-    if (!message) return;
+    if (!REACTION_EMOJIS.includes(emoji)) return;
+    const isPrivate = data.private === true;
+    const message = isPrivate
+      ? privateReactions.get(messageId)
+      : messages.find((m) => Number(m.id) === messageId);
+    if (!message || (isPrivate && !message.members.has(socket.id))) return;
 
     if (!message.reactions || typeof message.reactions !== 'object') {
       message.reactions = {};
@@ -2282,10 +2294,9 @@ io.on('connection', (socket) => {
       delete message.reactions[emoji];
     }
 
-    io.emit('message-reaction-updated', {
-      messageId: message.id,
-      reactions: message.reactions
-    });
+    const update = { messageId: message.id, reactions: message.reactions, private: isPrivate };
+    if (isPrivate) message.members.forEach((id) => io.to(id).emit('message-reaction-updated', update));
+    else io.emit('message-reaction-updated', update);
   });
 
   socket.on('send-private-message', (data) => {
@@ -2322,6 +2333,7 @@ io.on('connection', (socket) => {
         self: false,
         ...(replyTo ? { replyTo } : {})
       };
+      trackPrivateMessage(robotMessage.id, socket.id);
       socket.emit('receive-private-message', {
         ...robotMessage,
         self: true,
@@ -2344,6 +2356,7 @@ io.on('connection', (socket) => {
 
     const targetSocket = io.sockets.sockets.get(toId);
     if (targetSocket) {
+      trackPrivateMessage(payload.id, socket.id, toId);
       targetSocket.emit('receive-private-message', payload);
     }
 

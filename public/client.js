@@ -4059,7 +4059,7 @@ function addMessage(m) {
   meta.textContent = new Date(m.timestamp || Date.now()).toLocaleString();
   bubble.appendChild(meta);
 
-  if (!m.private) {
+  if (!m.private || m.id != null) {
     const reactionRow = buildReactionRow(m.id, m.reactions || {});
     bubble.appendChild(reactionRow);
   }
@@ -4083,7 +4083,7 @@ function addMessage(m) {
       else socket.emit('delete-message', { messageId: m.id });
     });
     addAction('reply-button', '↩', 'Odpovedať', () => setReplyTarget(m));
-    if (!m.private) addAction('add-reaction-button', '+', 'Pridať reakciu', () => d.classList.toggle('picking'));
+    addAction('add-reaction-button', '+', 'Pridať reakciu', () => d.classList.toggle('picking'));
     bubble.appendChild(actions);
     d.tabIndex = 0;
     d.addEventListener('mouseleave', () => d.classList.remove('picking'));
@@ -4119,12 +4119,11 @@ function buildReactionRow(messageId, reactions) {
   return row;
 }
 
-function updateReactionRow(messageId, reactions) {
-  const container = messagesDiv.querySelector(`.msg[data-message-id="${messageId}"] .reaction-row`);
-  if (!container) return;
-
-  const newRow = buildReactionRow(messageId, reactions || {});
-  container.replaceWith(newRow);
+function updateReactionRow(messageId, reactions, isPrivate) {
+  const selector = `.msg[data-message-id="${messageId}"][data-message-private="${Boolean(isPrivate)}"] .reaction-row`;
+  messagesDiv.querySelectorAll(selector).forEach((container) => {
+    container.replaceWith(buildReactionRow(messageId, reactions || {}));
+  });
 }
 
 function normalizeModerationName(value) {
@@ -4840,8 +4839,8 @@ socket.on('message-deleted', ({ messageId }) => {
   messagesDiv.querySelector(`.msg[data-message-id="${Number(messageId)}"][data-message-private="false"]`)?.remove();
 });
 
-socket.on('message-reaction-updated', ({ messageId, reactions }) => {
-  updateReactionRow(messageId, reactions);
+socket.on('message-reaction-updated', ({ messageId, reactions, private: isPrivate }) => {
+  updateReactionRow(messageId, reactions, isPrivate);
 });
 
 socket.on('countdown:start', ({ value, byUsername, rewardText }) => {
@@ -5647,6 +5646,7 @@ messagesDiv?.addEventListener('click', (event) => {
   const emoji = button.dataset.emoji;
   if (!messageId || !emoji) return;
 
-  socket.emit('toggle-reaction', { messageId, emoji });
-  button.closest('.msg')?.classList.remove('picking');
+  const message = button.closest('.msg');
+  socket.emit('toggle-reaction', { messageId, emoji, private: message?.dataset.messagePrivate === 'true' });
+  message?.classList.remove('picking');
 });
