@@ -616,7 +616,7 @@ function renderAdminOverview() {
         </div>
         ${events.length ? `<div class="admin-event-list">${events.map((event) => `
           <article class="admin-event-row">
-            <span class="admin-event-icon ${event.tone}" aria-hidden="true">${event.icon}</span>
+            <span class="admin-event-icon ${escapeHtml(event.tone)}" aria-hidden="true">${escapeHtml(event.icon)}</span>
             <span class="admin-event-copy"><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.body)}</small></span>
             <time>${escapeHtml(formatRelativeAdminTime(event.time))}</time>
           </article>
@@ -671,15 +671,15 @@ function renderModerationContent() {
         return `
           <div class="moderation-item moderation-notification-item ${selected ? 'selected' : ''}">
             <label class="moderation-notification-select">
-              <input class="moderation-notification-checkbox" type="checkbox" data-notification-id="${String(id)}" ${selected ? 'checked' : ''}>
+              <input class="moderation-notification-checkbox" type="checkbox" data-notification-id="${escapeHtml(String(id))}" ${selected ? 'checked' : ''}>
               <span>Vybrať</span>
             </label>
-            <div class="moderation-item-head"><strong>${notification.title || 'Notifikácia'}</strong><span>${notification.type || 'info'}</span></div>
-            <div class="moderation-item-row"><span>Správa:</span><strong>${notification.message || notification.body || '—'}</strong></div>
-            <div class="moderation-item-row"><span>Zdroj:</span><strong>${notification.source || notification.actor || 'Systém'}</strong></div>
+            <div class="moderation-item-head"><strong>${escapeHtml(notification.title || 'Notifikácia')}</strong><span>${escapeHtml(notification.type || 'info')}</span></div>
+            <div class="moderation-item-row"><span>Správa:</span><strong>${escapeHtml(notification.message || notification.body || '—')}</strong></div>
+            <div class="moderation-item-row"><span>Zdroj:</span><strong>${escapeHtml(notification.source || notification.actor || 'Systém')}</strong></div>
             <div class="moderation-item-row"><span>Čas:</span><strong>${formatModerationDate(notification.timestamp || notification.createdAt)}</strong></div>
             <div class="moderation-actions-row">
-              <button class="moderation-action reject moderation-dismiss-notification" data-notification-id="${String(id)}" type="button">Zahodiť túto notifikáciu</button>
+              <button class="moderation-action reject moderation-dismiss-notification" data-notification-id="${escapeHtml(String(id))}" type="button">Zahodiť túto notifikáciu</button>
             </div>
           </div>
         `;
@@ -750,23 +750,23 @@ function renderModerationContent() {
       ${!usersToShow.length ? '<div class="moderation-empty">Nenašli sa žiadni používatelia.</div>' : ''}
       ${usersToShow.map((user) => {
         const punishments = history.filter((entry) => (entry.target || '').toLowerCase() === user.username.toLowerCase());
-        const recent = punishments.slice(0, 3).map((entry) => `<li>${entry.type || 'Akcia'} · ${entry.reason || '—'} · ${formatModerationDate(entry.timestamp)}</li>`).join('');
+        const recent = punishments.slice(0, 3).map((entry) => `<li>${escapeHtml(entry.type || 'Akcia')} · ${escapeHtml(entry.reason || '—')} · ${formatModerationDate(entry.timestamp)}</li>`).join('');
         const roleBadge = getRoleBadgeMarkup(user.role);
         const canManageModeratorRole = ['owner', 'moderator'].includes(getCurrentRoleName()) && user.role !== 'owner';
         return `
           <div class="moderation-item moderation-user-card">
             <div class="moderation-item-head">
-              <strong>${user.username}</strong>
+              <strong>${escapeHtml(user.username)}</strong>
               ${roleBadge}
             </div>
             <div class="moderation-item-row"><span>Stav:</span><strong>${user.role === 'owner' ? 'Správca celého chatu' : (user.role === 'moderator' ? 'Moderátor' : (user.role === 'tester' ? 'Tester' : 'Aktívny'))}</strong></div>
-            <div class="moderation-item-row"><span>Miesto:</span><strong>${currentRoom || 'Spoločná'}</strong></div>
+            <div class="moderation-item-row"><span>Miesto:</span><strong>${escapeHtml(currentRoom || 'Spoločná')}</strong></div>
             <div class="moderation-item-row"><span>História trestov:</span><strong>${punishments.length ? 'Nie' : 'Žiadne'}</strong></div>
             <ul class="moderation-user-history">${recent || '<li>Žiadne záznamy.</li>'}</ul>
             <div class="moderation-actions-row">
-              <button class="moderation-action request moderation-user-action" data-action="kick" data-target="${user.username}" type="button">Kick</button>
-              <button class="moderation-action reject moderation-user-action" data-action="ban" data-target="${user.username}" type="button">Ban</button>
-              ${canManageModeratorRole ? `<button class="moderation-action ${user.role === 'moderator' ? 'approve' : 'request'} moderation-role-toggle" data-target="${user.username}" data-role="${user.role === 'moderator' ? 'user' : 'moderator'}" type="button">${user.role === 'moderator' ? 'Odobrať rolu' : 'Priradiť rolu: Moderátor'}</button>` : ''}
+              <button class="moderation-action request moderation-user-action" data-action="kick" data-target="${escapeHtml(user.username)}" type="button">Kick</button>
+              <button class="moderation-action reject moderation-user-action" data-action="ban" data-target="${escapeHtml(user.username)}" type="button">Ban</button>
+              ${canManageModeratorRole ? `<button class="moderation-action ${user.role === 'moderator' ? 'approve' : 'request'} moderation-role-toggle" data-target="${escapeHtml(user.username)}" data-role="${user.role === 'moderator' ? 'user' : 'moderator'}" type="button">${user.role === 'moderator' ? 'Odobrať rolu' : 'Priradiť rolu: Moderátor'}</button>` : ''}
             </div>
           </div>
         `;
@@ -845,10 +845,10 @@ function renderModerationContent() {
     }
     moderationContent.innerHTML = reports.map((item) => `
       <div class="moderation-item">
-        <div class="moderation-item-head"><strong>${item.reportedUser || 'Používateľ'}</strong><span>${item.status || 'pending'}</span></div>
-        <div class="moderation-item-row"><span>Reportér:</span><strong>${item.reporter || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Miesto:</span><strong>${item.room || 'Spoločná'}</strong></div>
-        <div class="moderation-item-row"><span>Dôvod:</span><strong>${item.reason || '—'}</strong></div>
+        <div class="moderation-item-head"><strong>${escapeHtml(item.reportedUser || 'Používateľ')}</strong><span>${escapeHtml(item.status || 'pending')}</span></div>
+        <div class="moderation-item-row"><span>Reportér:</span><strong>${escapeHtml(item.reporter || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Miesto:</span><strong>${escapeHtml(item.room || 'Spoločná')}</strong></div>
+        <div class="moderation-item-row"><span>Dôvod:</span><strong>${escapeHtml(item.reason || '—')}</strong></div>
         <div class="moderation-item-row"><span>Čas:</span><strong>${formatModerationDate(item.createdAt)}</strong></div>
       </div>
     `).join('');
@@ -862,16 +862,16 @@ function renderModerationContent() {
     }
     moderationContent.innerHTML = appeals.map((item) => `
       <div class="moderation-item">
-        <div class="moderation-item-head"><strong>${item.id}</strong><span>${item.status || 'pending'}</span></div>
-        <div class="moderation-item-row"><span>Používateľ:</span><strong>${item.username || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Typ:</span><strong>${item.type || 'BAN'}</strong></div>
-        <div class="moderation-item-row"><span>Dôvod:</span><strong>${item.reason || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Text:</span><strong>${item.text || '—'}</strong></div>
+        <div class="moderation-item-head"><strong>${escapeHtml(item.id)}</strong><span>${escapeHtml(item.status || 'pending')}</span></div>
+        <div class="moderation-item-row"><span>Používateľ:</span><strong>${escapeHtml(item.username || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Typ:</span><strong>${escapeHtml(item.type || 'BAN')}</strong></div>
+        <div class="moderation-item-row"><span>Dôvod:</span><strong>${escapeHtml(item.reason || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Text:</span><strong>${escapeHtml(item.text || '—')}</strong></div>
         <div class="moderation-item-row"><span>Čas:</span><strong>${formatModerationDate(item.createdAt)}</strong></div>
         <div class="moderation-actions-row">
-          <button class="moderation-action approve" data-appeal-id="${item.id}" data-action="approved">Schváliť</button>
-          <button class="moderation-action reject" data-appeal-id="${item.id}" data-action="rejected">Zamietnuť</button>
-          <button class="moderation-action request" data-appeal-id="${item.id}" data-action="review">Ďalšie info</button>
+          <button class="moderation-action approve" data-appeal-id="${escapeHtml(item.id)}" data-action="approved">Schváliť</button>
+          <button class="moderation-action reject" data-appeal-id="${escapeHtml(item.id)}" data-action="rejected">Zamietnuť</button>
+          <button class="moderation-action request" data-appeal-id="${escapeHtml(item.id)}" data-action="review">Ďalšie info</button>
         </div>
       </div>
     `).join('');
@@ -891,11 +891,11 @@ function renderModerationContent() {
     }
     moderationContent.innerHTML = history.slice(0, 12).map((item) => `
       <div class="moderation-item">
-        <div class="moderation-item-head"><strong>${item.type || 'Akcia'}</strong><span>${item.isTest ? 'TEST' : 'SKUTOČNÉ'}</span></div>
-        <div class="moderation-item-row"><span>Actor:</span><strong>${item.actor || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Target:</span><strong>${item.target || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Dôvod:</span><strong>${item.reason || '—'}</strong></div>
-        <div class="moderation-item-row"><span>Dĺžka:</span><strong>${item.durationHours ? `${item.durationHours} h` : '—'}</strong></div>
+        <div class="moderation-item-head"><strong>${escapeHtml(item.type || 'Akcia')}</strong><span>${item.isTest ? 'TEST' : 'SKUTOČNÉ'}</span></div>
+        <div class="moderation-item-row"><span>Actor:</span><strong>${escapeHtml(item.actor || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Target:</span><strong>${escapeHtml(item.target || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Dôvod:</span><strong>${escapeHtml(item.reason || '—')}</strong></div>
+        <div class="moderation-item-row"><span>Dĺžka:</span><strong>${item.durationHours ? `${escapeHtml(item.durationHours)} h` : '—'}</strong></div>
         <div class="moderation-item-row"><span>Čas:</span><strong>${formatModerationDate(item.timestamp || item.createdAt)}</strong></div>
       </div>
     `).join('');

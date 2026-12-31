@@ -91,12 +91,13 @@
           document.getElementById('today-views').textContent = summary.todayViews ?? 0;
           document.getElementById('today-visitors').textContent = summary.todayVisitors ?? 0;
 
+          const escapeHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
           const topPagesList = document.getElementById('top-pages-list');
           topPagesList.innerHTML = (summary.topPages || []).map((entry) => {
             return `
               <li>
-                <span class="label">${entry.page}</span>
-                <span class="count">${entry.count}</span>
+                <span class="label">${escapeHtml(entry.page)}</span>
+                <span class="count">${escapeHtml(entry.count)}</span>
               </li>
             `;
           }).join('') || '<li><span class="label">Žiadne dáta</span><span class="count">0</span></li>';
@@ -105,8 +106,8 @@
           referrerList.innerHTML = (summary.referrers || []).map((entry) => {
             return `
               <li>
-                <span class="label">${entry.source}</span>
-                <span class="count">${entry.count}</span>
+                <span class="label">${escapeHtml(entry.source)}</span>
+                <span class="count">${escapeHtml(entry.count)}</span>
               </li>
             `;
           }).join('') || '<li><span class="label">Direct</span><span class="count">0</span></li>';
@@ -116,10 +117,10 @@
             return `
               <li>
                 <div>
-                  <span class="label">${entry.page}</span>
-                  <div class="timestamp">${entry.referrer || 'Direct'} • ${new Date(entry.timestamp).toLocaleString('sk-SK')}</div>
+                  <span class="label">${escapeHtml(entry.page)}</span>
+                  <div class="timestamp">${escapeHtml(entry.referrer || 'Direct')} • ${new Date(entry.timestamp).toLocaleString('sk-SK')}</div>
                 </div>
-                <span class="count">${entry.visitor}</span>
+                <span class="count">${escapeHtml(entry.visitor)}</span>
               </li>
             `;
           }).join('') || '<li><span class="label">Žiadne aktivity</span><span class="count">0</span></li>';
