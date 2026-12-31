@@ -84,7 +84,6 @@ const snakeGameClose = document.getElementById('snake-game-close');
 const snakeGameRetry = document.getElementById('snake-game-retry');
 const snakeGameBack = document.getElementById('snake-game-back');
 const quizGameButton = document.getElementById('quiz-game-button');
-const diceGameButton = document.getElementById('dice-game-button');
 const wordGameButton = document.getElementById('word-game-button');
 const sudokuGameButton = document.getElementById('sudoku-game-button');
 const gameLauncherButton = document.getElementById('game-launch-button');
@@ -2481,14 +2480,6 @@ const emojiLine = document.getElementById('emoji-line');
 const emojiToggleButton = document.getElementById('emoji-toggle');
 const emojiSet = ['🙂', '😃', '😍', '😎', '😏', '😡', '😂', '🙃', '😮', '👋'];
 const reactionSet = ['👍', '❤️', '😂', '😮', '😡'];
-const diceRiddles = [
-  { value: 1, text: 'Hádanka: Čo je to, čo máš v rukách, ale nikdy nevidíš?' },
-  { value: 2, text: 'Hádanka: Čo má dvere, ale neotvára ich nikto?' },
-  { value: 3, text: 'Hádanka: Čo môže bežať, aj keď nemá nohy?' },
-  { value: 4, text: 'Hádanka: Čo má steny, ale nie je dom?' },
-  { value: 5, text: 'Hádanka: Čo môžeš držať v prstoch, ale nikdy nedržíš?' },
-  { value: 6, text: 'Hádanka: Čo máš vždy pred sebou, ale nikdy nevidíš?' }
-];
 const savedUsername = localStorage.getItem('chatUsername');
 let currentUsername = savedUsername ? savedUsername.trim() : '';
 let currentUserRole = null;
@@ -2910,7 +2901,6 @@ function renderGameLauncher() {
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="game-action-btn" type="button" data-game-choice="quiz">Spustiť kvíz</button>
         <button class="game-button quiz-game-button" type="button" data-game-choice="quiz-lobby">🎯 Kvíz</button>
-        <button class="game-button dice-game-button" type="button" data-game-choice="dice">🎲 Kocky</button>
         <button class="game-button word-game-button" type="button" data-game-choice="word">🔠 Hádanie slov</button>
         <button class="game-button sudoku-game-button" type="button" data-game-choice="sudoku">🧩 Sudoku</button>
         <button class="game-button tic-tac-toe-game-button" type="button" data-game-choice="tic-tac-toe">⭕ Piškvorky</button>
@@ -2928,9 +2918,6 @@ function renderGameLauncher() {
           description: '10 otázok zo všeobecných vedomostí. Pridaj sa a zahraj si kvíz.'
         });
         renderQuizLobby();
-      }
-      if (choice === 'dice') {
-        showDiceGame();
       }
       if (choice === 'word') {
         showWordGame();
@@ -3281,28 +3268,6 @@ function showQuizRound(questionPool = quizQuestions, questionCount = 10, title =
   };
 
   renderCurrentQuestion();
-}
-
-function showDiceGame() {
-  openGameModal('Kocky');
-  gameBody.innerHTML = `
-    <div class="game-card">
-      <h3>Hodenie kockou</h3>
-      <div id="dice-display" class="game-dice-display">🎲</div>
-    </div>
-    <div class="game-lobby-actions">
-      <button id="roll-dice-btn" class="game-action-btn" type="button">Hodiť kockou</button>
-    </div>
-  `;
-
-  document.getElementById('roll-dice-btn')?.addEventListener('click', () => {
-    const result = Math.floor(Math.random() * 6) + 1;
-    const displayEl = document.getElementById('dice-display');
-    if (displayEl) {
-      displayEl.textContent = String(result);
-    }
-    showToast(`Hodil si ${result}.`);
-  });
 }
 
 function showSudokuGame() {
@@ -5553,9 +5518,6 @@ gameLauncherButton?.addEventListener('click', () => {
 quizGameButton?.addEventListener('click', () => {
   quizLobbyPlayers = new Set([currentUsername]);
   renderQuizLobby();
-});
-diceGameButton?.addEventListener('click', () => {
-  showDiceGame();
 });
 wordGameButton?.addEventListener('click', () => {
   showWordGame();
