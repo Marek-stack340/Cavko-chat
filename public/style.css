@@ -188,16 +188,22 @@ body.ban-screen-active{overflow:hidden}
 .msg.me{justify-content:flex-end}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .msg{margin-bottom:2px;justify-content:flex-start}
 .chat-page-body .chat-app:not(.messenger-mode) .messages :is(.bubble,.system-msg){padding:2px 6px;border:0;box-shadow:none;background:transparent;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,0.8);line-height:1.4}
-.chat-page-body .chat-app:not(.messenger-mode) .messages :is(.from,.private-label,.meta,.reply-quote,.reply-quote strong,.reaction-btn,.reply-button){color:#fff}
+.chat-page-body .chat-app:not(.messenger-mode) .messages :is(.from,.private-label,.meta,.reply-quote,.reply-quote strong,.reaction-btn){color:#fff}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .system-msg{margin-bottom:2px}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .bubble{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;width:100%;overflow-wrap:anywhere}
 .chat-page-body .chat-app:not(.messenger-mode) .messages :is(.from,.private-label,.meta,.bubble-actions){margin:0}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .from strong::after{content:':'}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .meta{font-size:0.68rem}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .reply-quote{margin:0;padding:2px 6px}
-.chat-page-body .chat-app:not(.messenger-mode) .messages .reaction-row{margin:0 0 0 auto;gap:2px}
-.chat-page-body .chat-app:not(.messenger-mode) .messages :is(.reaction-btn,.reply-button){min-height:0;padding:0 4px;border:0;background:transparent;font-size:0.72rem}
+.chat-page-body .chat-app:not(.messenger-mode) .messages .reaction-row{margin:0;gap:2px}
+.chat-page-body .chat-app:not(.messenger-mode) .messages .reaction-btn{min-height:0;padding:0 4px;border:0;background:transparent;font-size:0.72rem}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .reaction-btn.active{background:rgba(96,165,250,0.3)}
+.messages .bubble-actions{margin:0;gap:2px;visibility:hidden}
+.messages .msg:is(:hover,:focus-within,.picking) .bubble-actions{visibility:visible}
+.messages .bubble .message-action{min-height:0;padding:0 6px;border:0;background:transparent;color:inherit;font-size:1rem;cursor:pointer}
+.messages:not(.can-moderate) .msg:not(.me):not(.private) .delete-button{display:none}
+.messages .msg:not(.picking) .reaction-btn.unused{display:none}
+.messages .msg.picking .reaction-row{order:1}
 .bubble{max-width:100%;background:var(--bubble-bg);border:1px solid var(--bubble-border);border-radius:18px;padding:10px 12px;box-shadow:0 6px 16px rgba(15,23,42,0.08);line-height:1.55;color:var(--bubble-text)}
 .bubble.private{background:var(--bubble-bg);border-color:var(--bubble-border)}
 .msg.me .bubble{background:var(--bubble-self-bg);border-color:var(--bubble-self-border);color:var(--bubble-self-text)}

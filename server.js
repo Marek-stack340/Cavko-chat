@@ -187,6 +187,7 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 const messages = [];
+const messageAuthors = new WeakMap();
 const users = new Map();
 const robotUser = { id: 'robot', username: ROBOT_NAME, role: 'bot' };
 const QUIZ_INVITE_DURATION_MS = 5 * 60 * 1000;
@@ -2197,7 +2198,26 @@ io.on('connection', (socket) => {
       reactions: {}
     };
     messages.push(msg);
+    messageAuthors.set(msg, { role: user.role, socketId: socket.id });
     io.emit('receive-message', msg);
+  });
+
+  socket.on('delete-message', (data) => {
+    const user = users.get(socket.id);
+    if (!user || !data) return;
+    const index = messages.findIndex((message) => String(message.id) === String(data.messageId));
+    if (index < 0) return;
+    const message = messages[index];
+    const author = messageAuthors.get(message);
+    // Guest names are reusable, so a guest owns a message only from the same connection.
+    const own = author && message.username === user.username
+      && (author.role ? Boolean(user.role) : author.socketId === socket.id);
+    if (!own && !canModerateAction(user.role, (author && author.role) || 'user')) {
+      socket.emit('system-message', 'Túto správu nemôžeš zahodiť.');
+      return;
+    }
+    messages.splice(index, 1);
+    io.emit('message-deleted', { messageId: message.id });
   });
 
   socket.on('admin-broadcast', (data) => {

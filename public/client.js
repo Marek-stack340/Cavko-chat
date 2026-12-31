@@ -297,6 +297,7 @@ function getCurrentRoleName() {
 
 function updateModerationAccess() {
   const allowed = ['owner', 'moderator'].includes(getCurrentRoleName());
+  messagesDiv?.classList.toggle('can-moderate', allowed);
   if (moderationCenterBtn) moderationCenterBtn.style.display = allowed ? 'inline-flex' : 'none';
   if (moderationBellBtn) moderationBellBtn.style.display = allowed ? 'inline-flex' : 'none';
   if (moderationRolePill) {
@@ -4066,13 +4067,26 @@ function addMessage(m) {
   if (m.id != null) {
     const actions = document.createElement('div');
     actions.className = 'bubble-actions';
-    const replyButton = document.createElement('button');
-    replyButton.type = 'button';
-    replyButton.className = 'reply-button';
-    replyButton.textContent = 'Odpovedať';
-    replyButton.addEventListener('click', () => setReplyTarget(m));
-    actions.appendChild(replyButton);
+    const addAction = (className, icon, label, onClick) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `message-action ${className}`;
+      button.textContent = icon;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', onClick);
+      actions.appendChild(button);
+    };
+    addAction('delete-button', '🗑', 'Zahodiť správu', () => {
+      if (!window.confirm('Zahodiť túto správu?')) return;
+      if (m.private) d.remove();
+      else socket.emit('delete-message', { messageId: m.id });
+    });
+    addAction('reply-button', '↩', 'Odpovedať', () => setReplyTarget(m));
+    if (!m.private) addAction('add-reaction-button', '+', 'Pridať reakciu', () => d.classList.toggle('picking'));
     bubble.appendChild(actions);
+    d.tabIndex = 0;
+    d.addEventListener('mouseleave', () => d.classList.remove('picking'));
   }
 
   d.appendChild(bubble);
@@ -4095,7 +4109,7 @@ function buildReactionRow(messageId, reactions) {
     const active = usersForEmoji.includes(currentUsername);
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `reaction-btn${active ? ' active' : ''}`;
+    button.className = `reaction-btn${active ? ' active' : ''}${count ? '' : ' unused'}`;
     button.dataset.emoji = emoji;
     button.dataset.messageId = String(messageId);
     button.textContent = count > 0 ? `${emoji} ${count}` : emoji;
@@ -4821,6 +4835,10 @@ socket.on('security-banner', (payload) => {
   joinPendingTicTacToeInvite();
 });
 socket.on('antivirus-status', (payload) => updateSecurityPanel(payload));
+
+socket.on('message-deleted', ({ messageId }) => {
+  messagesDiv.querySelector(`.msg[data-message-id="${Number(messageId)}"][data-message-private="false"]`)?.remove();
+});
 
 socket.on('message-reaction-updated', ({ messageId, reactions }) => {
   updateReactionRow(messageId, reactions);
@@ -5630,4 +5648,5 @@ messagesDiv?.addEventListener('click', (event) => {
   if (!messageId || !emoji) return;
 
   socket.emit('toggle-reaction', { messageId, emoji });
+  button.closest('.msg')?.classList.remove('picking');
 });
