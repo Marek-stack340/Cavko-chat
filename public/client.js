@@ -2902,6 +2902,8 @@ function renderGameLauncher() {
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button class="game-action-btn" type="button" data-game-choice="quiz">Spustiť kvíz</button>
         <button class="game-button quiz-game-button" type="button" data-game-choice="quiz-lobby">🎯 Kvíz</button>
+        <button class="game-button quiz-game-button" type="button" data-game-choice="bingo">🔢 Bingo</button>
+        <button class="game-button sudoku-game-button" type="button" data-game-choice="animation">🎬 Animačná súťaž</button>
         <button class="game-button word-game-button" type="button" data-game-choice="word">🔠 Hádanie slov</button>
         <button class="game-button sudoku-game-button" type="button" data-game-choice="sudoku">🧩 Sudoku</button>
         <button class="game-button tic-tac-toe-game-button" type="button" data-game-choice="tic-tac-toe">⭕ Piškvorky</button>
@@ -2919,6 +2921,14 @@ function renderGameLauncher() {
           description: '10 otázok zo všeobecných vedomostí. Pridaj sa a zahraj si kvíz.'
         });
         renderQuizLobby();
+      }
+      if (choice === 'bingo') {
+        closeGameModal();
+        window.openBingo?.();
+      }
+      if (choice === 'animation') {
+        closeGameModal();
+        window.openAnimationContest?.();
       }
       if (choice === 'word') {
         showWordGame();
@@ -4216,7 +4226,15 @@ function updateUserList(users) {
     onlineDot.className = `online-dot${typingUsers.has(name) ? ' typing' : ''}`;
     onlineDot.dataset.name = name;
     onlineDot.title = 'Online';
-    identity.append(avatar, onlineDot, nameSpan);
+    const label = document.createElement('span');
+    label.className = 'room-user-label';
+    label.appendChild(nameSpan);
+    if (name !== 'Chat') {
+      const diamondsLine = document.createElement('small');
+      diamondsLine.textContent = `💎 ${Number(user.diamonds) || 0}`;
+      label.appendChild(diamondsLine);
+    }
+    identity.append(avatar, onlineDot, label);
     li.appendChild(identity);
 
     if (user.username === currentUsername) {

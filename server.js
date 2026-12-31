@@ -20,6 +20,8 @@ const {
 const nodemailer = require('nodemailer');
 const { ROBOT_NAME, generateRobotReplyFromApi } = require('./bot');
 const { buildBanScreenData, buildKickScreenData } = require('./ban-utils');
+const { createBingo } = require('./bingo-game');
+const { createAnimationContest } = require('./animation-game');
 const app = express();
 const server = http.createServer(app);
 const io = require('socket.io')(server, { cors: { origin: '*' } });
@@ -229,6 +231,19 @@ function readLocalSecret(key) {
 const accountsFilePath = readLocalSecret('CHAT_ACCOUNTS_FILE') || path.join(__dirname, 'private', 'accounts.json');
 const accounts = loadAccountStore(accountsFilePath);
 const googleOAuthClientId = readLocalSecret('GOOGLE_CLIENT_ID').trim();
+const bingo = createBingo({
+  io,
+  users,
+  filePath: path.join(path.dirname(accountsFilePath), 'diamonds.json'),
+  accountKey: (name) => String(name || '').trim().toLocaleLowerCase('en-US'),
+  onDiamonds: () => broadcastUserList()
+});
+const animationContest = createAnimationContest({
+  io,
+  users,
+  accountKey: (name) => String(name || '').trim().toLocaleLowerCase('en-US'),
+  addDiamonds: (name) => bingo.addDiamonds(name)
+});
 const googleOAuthClientSecret = readLocalSecret('GOOGLE_CLIENT_SECRET').trim();
 const robotApiOptions = {
   apiKey: readLocalSecret('ROBOT_API_KEY') || readLocalSecret('OPENAI_API_KEY'),
@@ -431,7 +446,7 @@ function getVisibleUsers() {
   if (!hasRobot) {
     list.push(robotUser);
   }
-  return list;
+  return list.map((user) => ({ ...user, diamonds: bingo.diamondsFor(user.username) }));
 }
 
 function sendDailyQuizInvitation(targetUser) {
@@ -1236,7 +1251,7 @@ function recordLeaderboardEntry(username) {
 }
 
 app.get('/api/leaderboard', (req, res) => {
-  res.json({ entries: getLeaderboardEntries() });
+  res.json({ entries: bingo.withDiamonds(getLeaderboardEntries()) });
 });
 
 app.get('/auth/google', loginLimiter, (req, res) => {
@@ -1330,6 +1345,8 @@ io.on('connection', (socket) => {
   const allowMessage = createSocketThrottle(20, 10 * 1000);
   const allowPrivateMessage = createSocketThrottle(10, 10 * 1000);
   const allowTyping = createSocketThrottle(20, 10 * 1000);
+  bingo.attach(socket, createSocketThrottle(60, 10 * 1000));
+  animationContest.attach(socket, createSocketThrottle(200, 10 * 1000));
   socket.on('typing', (typing) => {
     const user = users.get(socket.id);
     if (!user || !allowTyping()) return;
@@ -1437,6 +1454,8 @@ io.on('connection', (socket) => {
       activeDailyQuiz = null;
     }
     broadcastUserList();
+    bingo.sendState(socket);
+    animationContest.sendState(socket);
   });
 
   socket.on('profile:avatar:update', (data, acknowledge) => {

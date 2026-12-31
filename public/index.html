@@ -188,11 +188,12 @@
               <tr>
                 <th>Meno</th>
                 <th>Vstupy</th>
+                <th>💎 Diamanty</th>
               </tr>
             </thead>
             <tbody id="leaderboard-body">
               <tr>
-                <td colspan="2">Načítavam...</td>
+                <td colspan="3">Načítavam...</td>
               </tr>
             </tbody>
           </table>
@@ -274,7 +275,7 @@
         const showMessage = (text) => {
           const row = document.createElement('tr');
           const cell = row.insertCell();
-          cell.colSpan = 2;
+          cell.colSpan = 3;
           cell.textContent = text;
           leaderboardBody.replaceChildren(row);
         };
@@ -298,6 +299,7 @@
             rank.textContent = `${index + 1}.`;
             row.insertCell().append(rank, ` ${entry.name}${isMe ? ' (ty)' : ''}`);
             row.insertCell().textContent = entry.count;
+            row.insertCell().textContent = entry.diamonds || 0;
             return row;
           }).filter(Boolean);
           leaderboardBody.replaceChildren(...rows);
