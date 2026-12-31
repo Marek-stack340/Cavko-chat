@@ -22,7 +22,7 @@
     document.body.append(layer);
     setTimeout(() => layer.remove(), (show.count - 1) * show.spacing + RISE + LIFE + 2000);
 
-    const showText = () => { text.textContent = 'Happy new year 2027!!!'; };
+    const showText = () => { text.textContent = 'Šťastný nový rok!!!'; };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       showText();
       return;
