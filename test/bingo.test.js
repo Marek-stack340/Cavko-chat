@@ -70,7 +70,7 @@ test('only the owner runs bingo and a confirmed bingo gives 5 diamonds', { timeo
   const paused = next(player, 'bingo:state');
   player.emit('bingo:claim');
   assert.equal((await paused).paused, true);
-  assert.equal((await review).valid, false);
+  assert.equal((await review).valid, undefined);
 
   const result = next(player, 'bingo:result');
   const list = next(player, 'user-list');
@@ -81,4 +81,15 @@ test('only the owner runs bingo and a confirmed bingo gives 5 diamonds', { timeo
 
   const { entries } = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
   assert.equal(entries.find((entry) => entry.name === 'hrac').diamonds, 5);
+
+  const restarted = next(owner, 'bingo:state');
+  owner.emit('bingo:start');
+  await restarted;
+  const ownCard = next(owner, 'bingo:card');
+  owner.emit('bingo:join');
+  await ownCard;
+  const checked = next(owner, 'bingo:result');
+  owner.emit('bingo:claim');
+  owner.emit('bingo:verdict', { correct: true });
+  assert.deepEqual(await checked, { username: 'sef', correct: false });
 });

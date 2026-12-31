@@ -35,11 +35,13 @@ function createBingo({ io, users, filePath, accountKey, onDiamonds }) {
     active: game.active,
     paused: game.paused,
     claimer: game.claim ? cards.get(game.claim).username : null,
+    checker: game.claim ? (cards.get(game.claim).owner ? 'Chat' : 'Správca') : null,
+    players: [...cards.values()].map((entry) => entry.username),
     drawn: game.drawn
   });
   const review = () => {
     const { username, card } = cards.get(game.claim);
-    return { username, card, drawn: game.drawn, valid: hasBingo(card, game.drawn) };
+    return { username, card, drawn: game.drawn };
   };
   const broadcast = () => io.emit('bingo:state', state());
 
@@ -58,6 +60,21 @@ function createBingo({ io, users, filePath, accountKey, onDiamonds }) {
 
   const diamondsFor = (username) => diamonds.get(accountKey(username))?.count || 0;
 
+  function resolve(correct) {
+    const key = game.claim;
+    const { username } = cards.get(key);
+    game.paused = false;
+    game.claim = null;
+    if (correct) {
+      game.active = false;
+      addDiamonds(username);
+    } else {
+      rejected.set(key, game.drawn.length);
+    }
+    io.emit('bingo:result', { username, correct });
+    broadcast();
+  }
+
   return {
     diamondsFor,
     addDiamonds,
@@ -68,7 +85,7 @@ function createBingo({ io, users, filePath, accountKey, onDiamonds }) {
     },
     sendState(socket) {
       socket.emit('bingo:state', state());
-      if (game.claim && users.get(socket.id)?.role === 'owner') socket.emit('bingo:review', review());
+      if (game.claim && !cards.get(game.claim).owner && users.get(socket.id)?.role === 'owner') socket.emit('bingo:review', review());
     },
     attach(socket, allow) {
       const on = (event, ownerOnly, handler) => socket.on(event, (data) => {
@@ -84,9 +101,12 @@ function createBingo({ io, users, filePath, accountKey, onDiamonds }) {
         broadcast();
       });
       on('bingo:join', false, (user) => {
-        if (!game.active || user.role === 'owner') return;
+        if (!game.active) return;
         const key = accountKey(user.username);
-        if (!cards.has(key)) cards.set(key, { username: user.username, card: createCard() });
+        if (!cards.has(key)) {
+          cards.set(key, { username: user.username, card: createCard(), owner: user.role === 'owner' });
+          broadcast();
+        }
         socket.emit('bingo:card', { id: game.id, card: cards.get(key).card });
       });
       on('bingo:draw', true, () => {
@@ -105,25 +125,20 @@ function createBingo({ io, users, filePath, accountKey, onDiamonds }) {
         game.paused = true;
         game.claim = key;
         broadcast();
+        // The owner cannot judge their own card, so the Chat bot does.
+        if (cards.get(key).owner) {
+          const { id } = game;
+          setTimeout(() => {
+            if (game.id === id && game.claim === key) resolve(hasBingo(cards.get(key).card, game.drawn));
+          }, 2500);
+          return;
+        }
         users.forEach((other) => {
           if (other.role === 'owner') io.to(other.id).emit('bingo:review', review());
         });
       });
       on('bingo:verdict', true, (user, data) => {
-        if (!game.claim) return;
-        const key = game.claim;
-        const { username } = cards.get(key);
-        const correct = data?.correct === true;
-        game.paused = false;
-        game.claim = null;
-        if (correct) {
-          game.active = false;
-          addDiamonds(username);
-        } else {
-          rejected.set(key, game.drawn.length);
-        }
-        io.emit('bingo:result', { username, correct });
-        broadcast();
+        if (game.claim && !cards.get(game.claim).owner) resolve(data?.correct === true);
       });
       on('bingo:end', true, () => {
         game = { ...game, active: false, paused: false, claim: null };
