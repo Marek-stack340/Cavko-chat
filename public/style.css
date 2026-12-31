@@ -587,7 +587,7 @@ body.ban-screen-active{overflow:hidden}
 .landing-page-body .brand-lockup{flex-wrap:wrap;justify-content:center;gap:16px}
 .landing-page-body .brand-mark{width:76px;height:76px}
 .landing-page-body .brand-copy strong{font-size:clamp(2rem,6vw,3.2rem)}
-.brand-years{font-size:0.45em;font-weight:700;letter-spacing:0;color:#64748b;white-space:nowrap}
+.brand-years{font-size:0.45em;font-weight:700;letter-spacing:0;color:#000;white-space:nowrap}
 .top-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .top-nav a{color:#334155;text-decoration:none;font-weight:700;opacity:0.9}
 .mini-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;background:#0f172a;color:#fff;text-decoration:none;font-weight:700}
