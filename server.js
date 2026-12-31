@@ -18,7 +18,7 @@ const {
   createTicTacToeGame
 } = require('./tic-tac-toe');
 const nodemailer = require('nodemailer');
-const { ROBOT_NAME, generateRobotReply, generateRobotReplyFromApi } = require('./bot');
+const { ROBOT_NAME, generateRobotReplyFromApi } = require('./bot');
 const { buildBanScreenData, buildKickScreenData } = require('./ban-utils');
 const app = express();
 const server = http.createServer(app);
@@ -230,6 +230,11 @@ const accountsFilePath = readLocalSecret('CHAT_ACCOUNTS_FILE') || path.join(__di
 const accounts = loadAccountStore(accountsFilePath);
 const googleOAuthClientId = readLocalSecret('GOOGLE_CLIENT_ID').trim();
 const googleOAuthClientSecret = readLocalSecret('GOOGLE_CLIENT_SECRET').trim();
+const robotApiOptions = {
+  apiKey: readLocalSecret('ROBOT_API_KEY') || readLocalSecret('OPENAI_API_KEY'),
+  apiBase: readLocalSecret('ROBOT_API_BASE'),
+  model: readLocalSecret('ROBOT_MODEL')
+};
 const googleOAuthRedirectUri = readLocalSecret('GOOGLE_REDIRECT_URI').trim();
 if (!Array.from(accounts.values()).some((account) => account.role === 'owner')) {
   console.warn('No owner account is configured. Run npm run accounts:init before granting moderator roles.');
@@ -519,7 +524,7 @@ async function maybeRobotReply(authorUsername, roomName, text) {
   const shouldReact = /(ahoj|hello|hi|dobrý deň|dobry den|zdravo|nazdar|servus|ciao|robot|ako sa|čo robíš|co robis|kde si|chceš|chces|\?)/i.test(normalized);
   if (!shouldReact) return;
 
-  const reply = await generateRobotReplyFromApi(normalized);
+  const reply = await generateRobotReplyFromApi(normalized, robotApiOptions);
   if (!reply) return;
 
   const botMessage = {
@@ -1324,6 +1329,8 @@ io.on('connection', (socket) => {
   const allowJoin = createSocketThrottle(4, 60 * 1000);
   const allowMessage = createSocketThrottle(20, 10 * 1000);
   const allowPrivateMessage = createSocketThrottle(10, 10 * 1000);
+  // Each bot reply can cost money at the API provider.
+  const allowRobotRequest = createSocketThrottle(6, 60 * 1000);
   const allowProfileAvatarUpdate = createSocketThrottle(6, 60 * 1000);
 
   socket.on('join', (data) => {
@@ -2299,7 +2306,7 @@ io.on('connection', (socket) => {
     else io.emit('message-reaction-updated', update);
   });
 
-  socket.on('send-private-message', (data) => {
+  socket.on('send-private-message', async (data) => {
     if (!allowPrivateMessage()) {
       socket.emit('system-message', 'Súkromné správy posielaš príliš rýchlo.');
       return;
@@ -2322,23 +2329,35 @@ io.on('connection', (socket) => {
         socket.emit('system-message', 'Najprv klikni na tlačidlo Osloviť pri Roboto a potom môžeš začať rozhovor.');
         return;
       }
-      const robotReply = generateRobotReply(text);
-      const robotMessage = {
+      if (!allowRobotRequest()) {
+        socket.emit('system-message', 'Chat potrebuje chvíľu oddych. Skús to o minútu.');
+        return;
+      }
+      const question = {
         id: Date.now(),
+        from: user.username,
+        fromId: socket.id,
+        to: 'robot',
+        toUsername: ROBOT_NAME,
+        text: sanitizeProfanity(text),
+        timestamp: new Date().toISOString(),
+        self: true,
+        ...(replyTo ? { replyTo } : {})
+      };
+      trackPrivateMessage(question.id, socket.id);
+      socket.emit('receive-private-message', question);
+
+      const robotReply = await generateRobotReplyFromApi(text, robotApiOptions);
+      const robotMessage = {
+        id: question.id + Math.random(),
         from: ROBOT_NAME,
         fromId: 'robot',
         to: user.username,
         text: robotReply,
         timestamp: new Date().toISOString(),
-        self: false,
-        ...(replyTo ? { replyTo } : {})
+        self: false
       };
       trackPrivateMessage(robotMessage.id, socket.id);
-      socket.emit('receive-private-message', {
-        ...robotMessage,
-        self: true,
-        toUsername: user.username
-      });
       socket.emit('receive-private-message', robotMessage);
       return;
     }

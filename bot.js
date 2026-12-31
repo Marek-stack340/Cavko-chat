@@ -1,5 +1,5 @@
 const ROBOT_NAME = 'Chat';
-const ROBOT_API_KEY = process.env.ROBOT_API_KEY || process.env.OPENAI_API_KEY || 'key_tylu72F18zm4t4ee';
+const ROBOT_API_KEY = process.env.ROBOT_API_KEY || process.env.OPENAI_API_KEY || '';
 const ROBOT_API_BASE = (process.env.ROBOT_API_BASE || 'https://api.openai.com/v1').replace(/\/$/, '');
 const ROBOT_MODEL = process.env.ROBOT_MODEL || 'gpt-4o-mini';
 
@@ -60,6 +60,7 @@ async function generateRobotReplyFromApi(input, options = {}) {
   try {
     const response = await fetch(`${apiBase}/chat/completions`, {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`
@@ -67,7 +68,7 @@ async function generateRobotReplyFromApi(input, options = {}) {
       body: JSON.stringify({
         model,
         messages: [
-          { role: 'system', content: 'Si Robot v Slovenskom chate. Odpovedaj krátko, priateľsky a prirodzene v slovenčine.' },
+          { role: 'system', content: 'Si Chat, chatbot v slovenskom chate. Odpovedaj krátko, priateľsky a prirodzene v slovenčine.' },
           { role: 'user', content: userMessage }
         ],
         temperature: 0.7,

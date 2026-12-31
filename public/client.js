@@ -4250,7 +4250,6 @@ function updateUserList(users) {
 
     if (user.username === currentUsername) {
       li.style.fontWeight = '700';
-      li.style.opacity = '0.7';
       li.style.cursor = 'default';
     } else {
       const friendBtn = document.createElement('button');
