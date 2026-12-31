@@ -45,6 +45,10 @@ test('only the author can delete a guest message', { timeout: 20000 }, async (t)
 
   const author = await join('autor');
   const other = await join('iny');
+  const typing = next(other, 'user-typing');
+  author.emit('typing', true);
+  assert.deepEqual(await typing, { username: 'autor', typing: true });
+
   const received = next(other, 'receive-message');
   author.emit('send-message', { text: 'ahoj' });
   const { id } = await received;

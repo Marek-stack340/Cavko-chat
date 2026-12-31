@@ -1329,6 +1329,13 @@ io.on('connection', (socket) => {
   const allowJoin = createSocketThrottle(4, 60 * 1000);
   const allowMessage = createSocketThrottle(20, 10 * 1000);
   const allowPrivateMessage = createSocketThrottle(10, 10 * 1000);
+  const allowTyping = createSocketThrottle(20, 10 * 1000);
+  socket.on('typing', (typing) => {
+    const user = users.get(socket.id);
+    if (!user || !allowTyping()) return;
+    io.emit('user-typing', { username: user.username, typing: typing === true });
+  });
+
   // Each bot reply can cost money at the API provider.
   const allowRobotRequest = createSocketThrottle(6, 60 * 1000);
   const allowProfileAvatarUpdate = createSocketThrottle(6, 60 * 1000);

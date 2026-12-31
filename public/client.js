@@ -4210,9 +4210,13 @@ function updateUserList(users) {
     }
     const nameSpan = document.createElement('span');
     nameSpan.className = 'room-user-name';
-    nameSpan.textContent = `${name}${roleSuffix}${cupSuffix}`;
+    nameSpan.textContent = `${name}${roleSuffix}${cupSuffix}${window.partyBadge?.(name) || ''}`;
     if (Number(user.goldCups) > 0) nameSpan.title = `Zlaté poháre: ${user.goldCups}`;
-    identity.append(avatar, nameSpan);
+    const onlineDot = document.createElement('span');
+    onlineDot.className = `online-dot${typingUsers.has(name) ? ' typing' : ''}`;
+    onlineDot.dataset.name = name;
+    onlineDot.title = 'Online';
+    identity.append(avatar, onlineDot, nameSpan);
     li.appendChild(identity);
 
     if (user.username === currentUsername) {
@@ -5712,11 +5716,38 @@ quickQuizBtn?.addEventListener('click', () => {
   renderQuizLobby();
 });
 
+const typingUsers = new Map();
+let lastTypingSent = 0;
+
+function syncTyping() {
+  if (!messageInput.value.trim()) {
+    if (lastTypingSent) socket.emit('typing', false);
+    lastTypingSent = 0;
+  } else if (Date.now() - lastTypingSent > 2000) {
+    lastTypingSent = Date.now();
+    socket.emit('typing', true);
+  }
+}
+
+function setTyping(username, typing) {
+  clearTimeout(typingUsers.get(username));
+  if (typing) typingUsers.set(username, setTimeout(() => setTyping(username, false), 4000));
+  else typingUsers.delete(username);
+  usersList?.querySelectorAll('.online-dot').forEach((dot) => {
+    if (dot.dataset.name === username) dot.classList.toggle('typing', typing);
+  });
+}
+
+socket.on('user-typing', ({ username, typing }) => setTyping(username, typing));
+messageInput?.addEventListener('input', syncTyping);
+
 sendBtn?.addEventListener('click', sendMessage);
+sendBtn?.addEventListener('click', syncTyping);
 messageInput?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     sendMessage();
+    syncTyping();
   }
 });
 

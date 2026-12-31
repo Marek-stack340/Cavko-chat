@@ -102,6 +102,7 @@
     }
   }
 
+  window.playFireworks = () => play(BIG);
   tick();
   setInterval(tick, 250);
   if (preview !== null) play(preview === 'polnoc' ? BIG : SMALL);
