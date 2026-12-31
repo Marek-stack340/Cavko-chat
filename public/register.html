@@ -140,6 +140,7 @@
             localStorage.setItem('chatUsername', username);
             localStorage.setItem('chatRegistered', 'true');
             if (payload.token) localStorage.setItem('chatAuthToken', payload.token);
+            if (payload.recoveryCode) window.prompt('Odlož si záchranný kód na obnovu hesla:', payload.recoveryCode);
             window.location.href = '/chat';
           })
           .catch((error) => {

@@ -71,6 +71,7 @@ async function resetPassword(accounts, username) {
   if (!account) throw new Error('Taký účet neexistuje. Použitie: npm run accounts:reset -- Prezývka');
   const password = await askNewPassword(`Dočasné heslo účtu ${account.username}: `);
   account.passwordHash = await bcrypt.hash(password, 10);
+  delete account.recoveryHash;
   saveAccountStore(filePath, accounts);
   console.log(`Heslo účtu ${account.username} bolo zmenené.`);
 }

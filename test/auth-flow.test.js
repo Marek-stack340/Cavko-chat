@@ -130,6 +130,13 @@ test('chat account authentication protects moderator access and roles', { timeou
   const newPasswordLogin = await postJson(baseUrl, '/api/login', { username: 'changer', password: 'second-pass' });
   assert.equal(newPasswordLogin.status, 200);
 
+  const reset = (recoveryCode) => postJson(baseUrl, '/api/reset-password', { username: 'changer', recoveryCode, newPassword: 'third-pass' });
+  assert.equal((await reset('0000-0000-0000-0000-0000')).status, 400);
+  assert.equal((await reset(acceptedChange.body.recoveryCode)).status, 200);
+  assert.equal((await reset(acceptedChange.body.recoveryCode)).status, 400);
+  const resetLogin = await postJson(baseUrl, '/api/login', { username: 'changer', password: 'third-pass' });
+  assert.equal(resetLogin.status, 200);
+
   const partyAnswer = await postJson(baseUrl, '/api/party-answer', { visitorId: 'a'.repeat(32), answer: 'yes' });
   assert.equal(partyAnswer.status, 200);
   const savedAnswers = JSON.parse(fs.readFileSync(path.join(directory, 'party-answers.json'), 'utf8'));
@@ -138,6 +145,10 @@ test('chat account authentication protects moderator access and roles', { timeou
   const guestEntry = await postJson(baseUrl, '/api/enter', { username: 'mod', password: '' });
   assert.equal(guestEntry.status, 200);
   assert.equal(guestEntry.body.role, null);
+
+  const board = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+  assert.equal(board.entries.find((entry) => entry.name === 'mod').count, 1);
+  assert.equal(board.entries.find((entry) => entry.name === 'changer').count, 1);
 
   const guestSocket = io(baseUrl, { auth: { token: guestEntry.body.token }, transports: ['websocket'], reconnection: false });
   sockets.push(guestSocket);

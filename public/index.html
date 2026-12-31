@@ -59,7 +59,7 @@
       </header>
 
       <div id="party-notice" class="party-notice" role="region" aria-label="Silvestrovská párty" hidden>
-        <p class="party-notice-text">🎉 Dnes tu bude silvestrovská párty! Príď sem o 18:00 a párty sa začne! Párty sa končí o 20:00.</p>
+        <p class="party-notice-text">🎉 Dnes tu bude silvestrovská párty! Príď sem o 18:00 a párty sa začne! Párty sa končí o 00:00.</p>
         <div id="party-notice-actions" class="party-notice-actions">
           <button id="party-notice-yes" class="party-notice-yes" type="button">Áno, určite sa zapojím</button>
           <button id="party-notice-no" class="party-notice-no" type="button">Prepáč, nemám záujem</button>
@@ -116,11 +116,20 @@
       </section>
 
       <dialog class="password-dialog" id="forgot-password-dialog" aria-labelledby="forgot-password-title">
-        <form method="dialog" class="entry-card">
+        <form id="forgot-password-form" class="entry-card">
           <h2 id="forgot-password-title">Zabudol som heslo</h2>
-          <p class="entry-note">Vstúp do chatu ako hosť s inou prezývkou (heslo nechaj prázdne) a napíš správcovi, pre ktorý účet potrebuješ nové heslo.</p>
-          <p class="entry-note">Správca najprv overí, že účet je tvoj. Po prihlásení si dočasné heslo zmeň.</p>
-          <button type="submit">Rozumiem</button>
+          <label for="forgot-password-nick">Prezývka</label>
+          <input id="forgot-password-nick" name="username" type="text" maxlength="20" autocomplete="username" required>
+          <label for="forgot-password-code">Záchranný kód</label>
+          <input id="forgot-password-code" type="text" maxlength="64" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>
+          <label for="forgot-password-new">Nové heslo</label>
+          <input id="forgot-password-new" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <label for="forgot-password-repeat">Zopakuj nové heslo</label>
+          <input id="forgot-password-repeat" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <p class="entry-note">Kód dostaneš pri registrácii alebo zmene hesla. Bez neho sa heslo sám obnoviť nedá – napíš správcovi.</p>
+          <p class="entry-note recovery-status" id="forgot-password-status" role="status"></p>
+          <button type="submit">Nastaviť nové heslo</button>
+          <button class="change-password-link" id="forgot-password-close" type="button">Zavrieť</button>
         </form>
       </dialog>
 
@@ -135,7 +144,7 @@
           <input id="change-password-new" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
           <label for="change-password-repeat">Zopakuj nové heslo</label>
           <input id="change-password-repeat" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
-          <p class="entry-note" id="change-password-status" role="status"></p>
+          <p class="entry-note recovery-status" id="change-password-status" role="status"></p>
           <button type="submit">Uložiť nové heslo</button>
           <button class="change-password-link" id="change-password-close" type="button">Zavrieť</button>
         </form>
@@ -260,83 +269,41 @@
       const googleSignInButton = document.getElementById('google-signin-button');
       const leaderboardBody = document.getElementById('leaderboard-body');
       const landingLogout = document.getElementById('landing-logout');
-      const leaderboardKey = 'oddychLeaderboardV1';
-      const leaderboardMetaKey = `${leaderboardKey}Meta`;
+      async function renderLeaderboard() {
+        if (!leaderboardBody) return;
+        const showMessage = (text) => {
+          const row = document.createElement('tr');
+          const cell = row.insertCell();
+          cell.colSpan = 2;
+          cell.textContent = text;
+          leaderboardBody.replaceChildren(row);
+        };
 
-      function getCurrentWeekKey() {
-        const now = new Date();
-        const monday = new Date(now);
-        monday.setHours(0, 0, 0, 0);
-        const day = monday.getDay() || 7;
-        monday.setDate(monday.getDate() - day + 1);
-        const year = monday.getFullYear();
-        const week = Math.ceil((((new Date(year, 0, 1) - monday) / 86400000) + 1) / 7);
-        return `${year}-W${String(week).padStart(2, '0')}`;
-      }
-
-      function getLeaderboard() {
         try {
-          const currentWeekKey = getCurrentWeekKey();
-          const metaRaw = localStorage.getItem(leaderboardMetaKey);
-          const meta = metaRaw ? JSON.parse(metaRaw) : {};
-
-          if (!meta.weekKey || meta.weekKey !== currentWeekKey) {
-            localStorage.setItem(leaderboardKey, JSON.stringify([]));
-            localStorage.setItem(leaderboardMetaKey, JSON.stringify({ weekKey: currentWeekKey }));
-            return [];
+          const response = await fetch('/api/leaderboard');
+          const { entries } = await response.json();
+          if (!entries.length) {
+            showMessage('Zatiaľ nie sú žiadne záznamy.');
+            return;
           }
 
-          const raw = localStorage.getItem(leaderboardKey);
-          const parsed = raw ? JSON.parse(raw) : [];
-          const filtered = Array.isArray(parsed) ? parsed.filter((entry) => String(entry && entry.name || '').trim().toLowerCase() !== 'tester1') : [];
-          return filtered;
+          const me = (localStorage.getItem('chatUsername') || '').toLowerCase();
+          const rows = entries.map((entry, index) => {
+            const isMe = entry.name.toLowerCase() === me;
+            if (index >= 10 && !isMe) return null;
+            const row = document.createElement('tr');
+            if (isMe) row.className = 'leaderboard-me';
+            const rank = document.createElement('span');
+            rank.className = 'leaderboard-rank';
+            rank.textContent = `${index + 1}.`;
+            row.insertCell().append(rank, ` ${entry.name}${isMe ? ' (ty)' : ''}`);
+            row.insertCell().textContent = entry.count;
+            return row;
+          }).filter(Boolean);
+          leaderboardBody.replaceChildren(...rows);
         } catch (error) {
-          return [];
+          showMessage('Rebríček sa nepodarilo načítať.');
         }
-      }
-
-      function saveLeaderboard(items) {
-        const cleaned = items.filter((entry) => String(entry && entry.name || '').trim().toLowerCase() !== 'tester1');
-        localStorage.setItem(leaderboardKey, JSON.stringify(cleaned));
-        localStorage.setItem(leaderboardMetaKey, JSON.stringify({ weekKey: getCurrentWeekKey() }));
-      }
-
-      function updateLeaderboard(username) {
-        const name = (username || '').trim();
-        if (!name) return;
-
-        const list = getLeaderboard();
-        const index = list.findIndex((entry) => entry.name.toLowerCase() === name.toLowerCase());
-
-        if (index >= 0) {
-          list[index].count += 1;
-        } else {
-          list.push({ name, count: 1 });
-        }
-
-        list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-        saveLeaderboard(list.slice(0, 10));
-        renderLeaderboard();
-      }
-
-      function renderLeaderboard() {
-        const list = getLeaderboard();
-        if (!leaderboardBody) return;
-
-        if (!list.length) {
-          leaderboardBody.innerHTML = '<tr><td colspan="2">Zatiaľ nie sú žiadne záznamy.</td></tr>';
-          return;
-        }
-
-        leaderboardBody.innerHTML = list.map((entry, index) => {
-          const displayName = String(entry && entry.name ? entry.name : 'Správca').trim() || 'Správca';
-          return `
-            <tr>
-              <td><span class="leaderboard-rank">${index + 1}.</span> ${displayName}</td>
-              <td>${entry.count}</td>3
-            </tr>
-          `;
-        }).join('');
       }
 
       const savedNick = localStorage.getItem('chatUsername');
@@ -398,7 +365,7 @@
           if (data.token) {
             localStorage.setItem('chatAuthToken', data.token);
           }
-          updateLeaderboard(username);
+          if (data.recoveryCode) window.prompt('Odlož si záchranný kód na obnovu hesla:', data.recoveryCode);
           window.location.href = '/chat';
         } catch (error) {
           alert('Vstup do chatu zlyhal. Skús to znova.');
@@ -430,65 +397,66 @@
           localStorage.setItem('chatUsername', username);
           localStorage.setItem('chatRegistered', 'true');
           if (data.token) localStorage.setItem('chatAuthToken', data.token);
-          updateLeaderboard(username);
+          if (data.recoveryCode) window.prompt('Odlož si záchranný kód na obnovu hesla:', data.recoveryCode);
           window.location.href = '/chat';
         } catch (error) {
           alert('Registrácia zlyhala. Skús to znova.');
         }
       });
 
-      document.getElementById('forgot-password-open').addEventListener('click', () => {
-        document.getElementById('forgot-password-dialog').showModal();
-      });
+      function setupPasswordDialog(name, url, secretField, secretKey) {
+        const dialog = document.getElementById(`${name}-dialog`);
+        const form = document.getElementById(`${name}-form`);
+        const status = document.getElementById(`${name}-status`);
+        const field = (suffix) => document.getElementById(`${name}-${suffix}`);
 
-      const passwordDialog = document.getElementById('change-password-dialog');
-      const passwordForm = document.getElementById('change-password-form');
-      const passwordStatus = document.getElementById('change-password-status');
+        field('open').addEventListener('click', () => {
+          form.reset();
+          status.textContent = '';
+          field('nick').value = nickInput.value.trim();
+          dialog.showModal();
+        });
+        field('close').addEventListener('click', () => dialog.close());
 
-      document.getElementById('change-password-open').addEventListener('click', () => {
-        passwordForm.reset();
-        passwordStatus.textContent = '';
-        document.getElementById('change-password-nick').value = nickInput.value.trim();
-        passwordDialog.showModal();
-      });
-      document.getElementById('change-password-close').addEventListener('click', () => passwordDialog.close());
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const username = field('nick').value.trim();
+          const newPassword = field('new').value.trim();
 
-      passwordForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const username = document.getElementById('change-password-nick').value.trim();
-        const currentPassword = document.getElementById('change-password-current').value.trim();
-        const newPassword = document.getElementById('change-password-new').value.trim();
-
-        if (newPassword !== document.getElementById('change-password-repeat').value.trim()) {
-          passwordStatus.textContent = 'Nové heslá sa nezhodujú.';
-          return;
-        }
-
-        const submitButton = passwordForm.querySelector('button[type="submit"]');
-        submitButton.disabled = true;
-        try {
-          const response = await fetch('/api/change-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, currentPassword, newPassword })
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok || !data.ok) {
-            passwordStatus.textContent = data.message || 'Zmena hesla zlyhala.';
+          if (newPassword !== field('repeat').value.trim()) {
+            status.textContent = 'Nové heslá sa nezhodujú.';
             return;
           }
 
-          if ((localStorage.getItem('chatUsername') || '').toLowerCase() === username.toLowerCase()) {
-            localStorage.removeItem('chatAuthToken');
+          const submitButton = form.querySelector('button[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username, newPassword, [secretKey]: field(secretField).value.trim() })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.ok) {
+              status.textContent = data.message || 'Zmena hesla zlyhala.';
+              return;
+            }
+
+            if ((localStorage.getItem('chatUsername') || '').toLowerCase() === username.toLowerCase()) {
+              localStorage.removeItem('chatAuthToken');
+            }
+            form.reset();
+            status.textContent = `Heslo bolo zmenené. Nový záchranný kód: ${data.recoveryCode} – odlož si ho, už sa nezobrazí.`;
+          } catch (error) {
+            status.textContent = 'Zmena hesla zlyhala. Skús to znova.';
+          } finally {
+            submitButton.disabled = false;
           }
-          passwordForm.reset();
-          passwordStatus.textContent = 'Heslo bolo zmenené. Teraz sa prihlás novým heslom.';
-        } catch (error) {
-          passwordStatus.textContent = 'Zmena hesla zlyhala. Skús to znova.';
-        } finally {
-          submitButton.disabled = false;
-        }
-      });
+        });
+      }
+
+      setupPasswordDialog('forgot-password', '/api/reset-password', 'code', 'recoveryCode');
+      setupPasswordDialog('change-password', '/api/change-password', 'current', 'currentPassword');
     </script>
   </body>
 </html>

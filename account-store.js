@@ -21,6 +21,9 @@ function validateAccount(account) {
   if (!allowedRoles.has(account.role)) {
     throw new Error(`Účet ${account.username} má neplatnú rolu.`);
   }
+  if (account.recoveryHash !== undefined && !/^[a-f0-9]{64}$/.test(account.recoveryHash)) {
+    throw new Error(`Účet ${account.username} má neplatný záchranný kód.`);
+  }
   if (account.googleSubject !== undefined && (typeof account.googleSubject !== 'string' || !/^[A-Za-z0-9_-]{1,255}$/.test(account.googleSubject))) {
     throw new Error(`Účet ${account.username} má neplatnú Google identitu.`);
   }
@@ -59,6 +62,7 @@ function loadAccountStore(filePath) {
       username: account.username.trim(),
       passwordHash: account.passwordHash,
       role: account.role,
+      ...(account.recoveryHash ? { recoveryHash: account.recoveryHash } : {}),
       ...(account.googleSubject ? { googleSubject: account.googleSubject } : {})
     });
   });
@@ -75,6 +79,7 @@ function saveAccountStore(filePath, accounts) {
       username: account.username.trim(),
       passwordHash: account.passwordHash,
       role: account.role,
+      ...(account.recoveryHash ? { recoveryHash: account.recoveryHash } : {}),
       ...(account.googleSubject ? { googleSubject: account.googleSubject } : {})
     };
   });

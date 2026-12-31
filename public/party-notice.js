@@ -3,7 +3,7 @@
   const VISITOR_KEY = 'chatPartyVisitorId';
   const SYNCED_KEY = 'chatPartyNoticeSynced';
   const FROM = Date.parse('2026-12-31T00:00:00+01:00');
-  const UNTIL = Date.parse('2026-12-31T20:00:00+01:00');
+  const UNTIL = Date.parse('2027-01-01T00:00:00+01:00');
 
   async function saveAnswer() {
     const answer = localStorage.getItem(KEY);

@@ -819,6 +819,7 @@ async function findOrCreateGoogleAccount(profile) {
 
 function sendGoogleOAuthSuccess(res, account) {
   const token = createAuthToken(account.username);
+  recordLeaderboardEntry(account.username);
   const nonce = crypto.randomBytes(18).toString('base64');
   const safeJson = (value) => JSON.stringify(value).replace(/[<>&]/g, (character) => ({
     '<': '\\u003c',
@@ -941,6 +942,7 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
   const passwordHash = await bcrypt.hash(passwordValue, 10);
   if (accounts.has(normalizedKey)) throw new Error('Účet s touto prezývkou už existuje.');
   const newAccount = { username: normalizedUsername, passwordHash, role: 'user' };
+  const recoveryCode = issueRecoveryCode(newAccount);
   accounts.set(normalizedKey, newAccount);
   try {
     saveAccountStore(accountsFilePath, accounts);
@@ -952,6 +954,7 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
   return {
     ok: true,
     created: true,
+    recoveryCode,
     username: newAccount.username,
     role: newAccount.role,
     isAccount: true
@@ -974,6 +977,7 @@ async function registerAccount(username, password) {
   const passwordHash = await bcrypt.hash(passwordValue, 10);
   if (accounts.has(key)) throw new Error('Účet s touto prezývkou už existuje.');
   const account = { username: normalizedUsername, passwordHash, role: 'user' };
+  const recoveryCode = issueRecoveryCode(account);
   accounts.set(key, account);
   try {
     saveAccountStore(accountsFilePath, accounts);
@@ -982,7 +986,7 @@ async function registerAccount(username, password) {
     throw new Error('Účet sa nepodarilo bezpečne uložiť.');
   }
   revokeGuestSessionsForUsername(normalizedUsername);
-  return account;
+  return { account, recoveryCode };
 }
 
 function revokeAccountSessions(username) {
@@ -1008,19 +1012,45 @@ async function changeAccountPassword(username, currentPassword, newPassword) {
   if (!account || !currentPassword || currentPassword.length > 128) throw new Error(invalidCredentials);
   const previousHash = account.passwordHash;
   if (!await bcrypt.compare(currentPassword, previousHash)) throw new Error(invalidCredentials);
-  if (newPassword.length < 4 || newPassword.length > 128) throw new Error('Nové heslo musí mať 4 až 128 znakov.');
   if (newPassword === currentPassword) throw new Error('Nové heslo musí byť iné ako aktuálne.');
+  return setAccountPassword(account, newPassword, previousHash, invalidCredentials);
+}
 
+function hashRecoveryCode(code) {
+  return crypto.createHash('sha256').update(String(code).replace(/[^a-f0-9]/gi, '').toUpperCase()).digest('hex');
+}
+
+function issueRecoveryCode(account) {
+  const code = crypto.randomBytes(10).toString('hex').toUpperCase().match(/.{4}/g).join('-');
+  account.recoveryHash = hashRecoveryCode(code);
+  return code;
+}
+
+async function resetAccountPassword(username, recoveryCode, newPassword) {
+  const invalidCredentials = 'Nesprávna prezývka alebo záchranný kód.';
+  const account = accounts.get(accountKey(username));
+  const expected = Buffer.from((account && account.recoveryHash) || '0'.repeat(64), 'hex');
+  const matches = crypto.timingSafeEqual(Buffer.from(hashRecoveryCode(recoveryCode), 'hex'), expected);
+  if (!account || !account.recoveryHash || !matches) throw new Error(invalidCredentials);
+  return setAccountPassword(account, newPassword, account.passwordHash, invalidCredentials);
+}
+
+async function setAccountPassword(account, newPassword, verifiedHash, invalidCredentials) {
+  if (newPassword.length < 4 || newPassword.length > 128) throw new Error('Nové heslo musí mať 4 až 128 znakov.');
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  if (account.passwordHash !== previousHash) throw new Error(invalidCredentials);
+  if (account.passwordHash !== verifiedHash) throw new Error(invalidCredentials);
+  const previousRecoveryHash = account.recoveryHash;
   account.passwordHash = passwordHash;
+  const recoveryCode = issueRecoveryCode(account);
   try {
     saveAccountStore(accountsFilePath, accounts);
   } catch (error) {
-    account.passwordHash = previousHash;
+    account.passwordHash = verifiedHash;
+    account.recoveryHash = previousRecoveryHash;
     throw new Error('Heslo sa nepodarilo bezpečne uložiť.');
   }
   revokeAccountSessions(account.username);
+  return recoveryCode;
 }
 
 app.post('/api/enter', loginLimiter, async (req, res) => {
@@ -1036,8 +1066,9 @@ app.post('/api/enter', loginLimiter, async (req, res) => {
     const result = await authenticateEntry({ username, password, allowGuest: true, createAccount: true });
     const token = createAuthToken(result.username);
     authTokens.get(token).isAccount = result.isAccount;
+    recordLeaderboardEntry(result.username);
 
-    res.json({ ok: true, created: result.created, token, username: result.username, role: result.role || null });
+    res.json({ ok: true, created: result.created, token, username: result.username, role: result.role || null, recoveryCode: result.recoveryCode });
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message || 'Vstup do chatu zlyhal.' });
   }
@@ -1053,9 +1084,10 @@ app.post('/api/register', registerLimiter, async (req, res) => {
       return;
     }
 
-    const account = await registerAccount(username, password);
+    const { account, recoveryCode } = await registerAccount(username, password);
     const token = createAuthToken(account.username);
-    res.json({ ok: true, created: true, token, username: account.username, role: account.role });
+    recordLeaderboardEntry(account.username);
+    res.json({ ok: true, created: true, token, username: account.username, role: account.role, recoveryCode });
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message || 'Registrácia zlyhala.' });
   }
@@ -1086,10 +1118,23 @@ app.post('/api/change-password', loginLimiter, async (req, res) => {
     const currentPassword = normalizePassword(req.body && req.body.currentPassword ? req.body.currentPassword : '');
     const newPassword = normalizePassword(req.body && req.body.newPassword ? req.body.newPassword : '');
 
-    await changeAccountPassword(username, currentPassword, newPassword);
-    res.json({ ok: true });
+    const recoveryCode = await changeAccountPassword(username, currentPassword, newPassword);
+    res.json({ ok: true, recoveryCode });
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message || 'Zmena hesla zlyhala.' });
+  }
+});
+
+app.post('/api/reset-password', loginLimiter, async (req, res) => {
+  try {
+    const username = normalizeUsername(req.body && req.body.username ? req.body.username : '');
+    const code = String((req.body && req.body.recoveryCode) || '').slice(0, 64);
+    const newPassword = normalizePassword(req.body && req.body.newPassword ? req.body.newPassword : '');
+
+    const recoveryCode = await resetAccountPassword(username, code, newPassword);
+    res.json({ ok: true, recoveryCode });
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message || 'Obnova hesla zlyhala.' });
   }
 });
 
@@ -1136,6 +1181,48 @@ app.post('/api/party-answer', (req, res) => {
     return;
   }
   res.json({ ok: true });
+});
+
+const leaderboardFilePath = path.join(path.dirname(accountsFilePath), 'leaderboard.json');
+let leaderboard = loadLeaderboard();
+
+function getLeaderboardWeek() {
+  const date = new Date(`${getChallengeDateKey()}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+
+function loadLeaderboard() {
+  const fs = require('fs');
+  if (!fs.existsSync(leaderboardFilePath)) return { week: '', entries: [] };
+  return JSON.parse(fs.readFileSync(leaderboardFilePath, 'utf8'));
+}
+
+function getLeaderboardEntries() {
+  return leaderboard.week === getLeaderboardWeek() ? leaderboard.entries : [];
+}
+
+function recordLeaderboardEntry(username) {
+  const fs = require('fs');
+  const key = accountKey(username);
+  if (key === 'tester1') return;
+  const entries = getLeaderboardEntries().map((entry) => ({ ...entry }));
+  const existing = entries.find((entry) => accountKey(entry.name) === key);
+  if (existing) existing.count += 1;
+  else if (entries.length < 500) entries.push({ name: username, count: 1 });
+  entries.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  leaderboard = { week: getLeaderboardWeek(), entries };
+  try {
+    fs.mkdirSync(path.dirname(leaderboardFilePath), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(`${leaderboardFilePath}.tmp`, JSON.stringify(leaderboard), { mode: 0o600 });
+    fs.renameSync(`${leaderboardFilePath}.tmp`, leaderboardFilePath);
+  } catch (error) {
+    console.error('[leaderboard] Save failed:', error.message);
+  }
+}
+
+app.get('/api/leaderboard', (req, res) => {
+  res.json({ entries: getLeaderboardEntries() });
 });
 
 app.get('/auth/google', loginLimiter, (req, res) => {
