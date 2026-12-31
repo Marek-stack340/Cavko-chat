@@ -53,12 +53,19 @@
             <img class="brand-gmail-mark" src="/logo-cavko.png" alt="Čavko chat logo">
           </div>
           <div class="brand-copy">
-            <strong>Čavko chat</strong>
+            <strong>Čavko chat <small class="brand-years">2026 - 2027</small></strong>
           </div>
         </div>
-        <nav class="top-nav" aria-label="Navigácia">
-        </nav>
       </header>
+
+      <div id="party-notice" class="party-notice" role="region" aria-label="Silvestrovská párty" hidden>
+        <p class="party-notice-text">🎉 Dnes tu bude silvestrovská párty! Príď sem o 18:00 a párty sa začne! Párty sa končí o 20:00.</p>
+        <div id="party-notice-actions" class="party-notice-actions">
+          <button id="party-notice-yes" class="party-notice-yes" type="button">Áno, určite sa zapojím</button>
+          <button id="party-notice-no" class="party-notice-no" type="button">Prepáč, nemám záujem</button>
+        </div>
+        <p id="party-notice-reply" class="party-notice-reply" aria-live="polite" hidden>Super, tešíme sa na teba o 18:00!</p>
+      </div>
 
       <section class="hero-card">
         <div class="hero-copy">
@@ -184,6 +191,7 @@
 
     </div>
 
+    <script src="/party-notice.js"></script>
     <script>
       async function trackLandingAnalytics() {
         try {
