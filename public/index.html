@@ -101,6 +101,8 @@
           <label for="entry-password">Heslo účtu (prázdne = hosť)</label>
           <input id="entry-password" name="password" type="password" autocomplete="current-password" placeholder="Pri prvom vstupe vytvorí účet">
           <button type="submit">Vstúpiť</button>
+          <button class="change-password-link" id="forgot-password-open" type="button">Zabudol som heslo</button>
+          <button class="change-password-link" id="change-password-open" type="button">Zmeniť si heslo</button>
           <button class="google-signin-button" id="google-signin-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path fill="#4285F4" d="M23.49 12.27c0-.74-.07-1.45-.19-2.14H12v4.05h6.44a5.5 5.5 0 0 1-2.39 3.61v3.03h3.87c2.27-2.09 3.57-5.17 3.57-8.55z"/>
@@ -112,6 +114,32 @@
           </button>
         </form>
       </section>
+
+      <dialog class="password-dialog" id="forgot-password-dialog" aria-labelledby="forgot-password-title">
+        <form method="dialog" class="entry-card">
+          <h2 id="forgot-password-title">Zabudol som heslo</h2>
+          <p class="entry-note">Vstúp do chatu ako hosť s inou prezývkou (heslo nechaj prázdne) a napíš správcovi, pre ktorý účet potrebuješ nové heslo.</p>
+          <p class="entry-note">Správca najprv overí, že účet je tvoj. Po prihlásení si dočasné heslo zmeň.</p>
+          <button type="submit">Rozumiem</button>
+        </form>
+      </dialog>
+
+      <dialog class="password-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
+        <form id="change-password-form" class="entry-card">
+          <h2 id="change-password-title">Zmeniť si heslo</h2>
+          <label for="change-password-nick">Prezývka</label>
+          <input id="change-password-nick" name="username" type="text" maxlength="20" autocomplete="username" required>
+          <label for="change-password-current">Aktuálne heslo</label>
+          <input id="change-password-current" type="password" maxlength="128" autocomplete="current-password" required>
+          <label for="change-password-new">Nové heslo</label>
+          <input id="change-password-new" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <label for="change-password-repeat">Zopakuj nové heslo</label>
+          <input id="change-password-repeat" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <p class="entry-note" id="change-password-status" role="status"></p>
+          <button type="submit">Uložiť nové heslo</button>
+          <button class="change-password-link" id="change-password-close" type="button">Zavrieť</button>
+        </form>
+      </dialog>
 
       <section class="registration-card" aria-label="Registrácia">
         <div class="registration-header">
@@ -406,6 +434,59 @@
           window.location.href = '/chat';
         } catch (error) {
           alert('Registrácia zlyhala. Skús to znova.');
+        }
+      });
+
+      document.getElementById('forgot-password-open').addEventListener('click', () => {
+        document.getElementById('forgot-password-dialog').showModal();
+      });
+
+      const passwordDialog = document.getElementById('change-password-dialog');
+      const passwordForm = document.getElementById('change-password-form');
+      const passwordStatus = document.getElementById('change-password-status');
+
+      document.getElementById('change-password-open').addEventListener('click', () => {
+        passwordForm.reset();
+        passwordStatus.textContent = '';
+        document.getElementById('change-password-nick').value = nickInput.value.trim();
+        passwordDialog.showModal();
+      });
+      document.getElementById('change-password-close').addEventListener('click', () => passwordDialog.close());
+
+      passwordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const username = document.getElementById('change-password-nick').value.trim();
+        const currentPassword = document.getElementById('change-password-current').value.trim();
+        const newPassword = document.getElementById('change-password-new').value.trim();
+
+        if (newPassword !== document.getElementById('change-password-repeat').value.trim()) {
+          passwordStatus.textContent = 'Nové heslá sa nezhodujú.';
+          return;
+        }
+
+        const submitButton = passwordForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          const response = await fetch('/api/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, currentPassword, newPassword })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.ok) {
+            passwordStatus.textContent = data.message || 'Zmena hesla zlyhala.';
+            return;
+          }
+
+          if ((localStorage.getItem('chatUsername') || '').toLowerCase() === username.toLowerCase()) {
+            localStorage.removeItem('chatAuthToken');
+          }
+          passwordForm.reset();
+          passwordStatus.textContent = 'Heslo bolo zmenené. Teraz sa prihlás novým heslom.';
+        } catch (error) {
+          passwordStatus.textContent = 'Zmena hesla zlyhala. Skús to znova.';
+        } finally {
+          submitButton.disabled = false;
         }
       });
     </script>

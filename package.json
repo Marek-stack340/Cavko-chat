@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "start:clean": "fuser -k 3000/tcp 2>/dev/null || true; node server.js",
     "test": "node --test",
-    "accounts:init": "node scripts/bootstrap-owner.js"
+    "accounts:init": "node scripts/bootstrap-owner.js",
+    "accounts:reset": "node scripts/bootstrap-owner.js --reset"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",

@@ -120,6 +120,21 @@ test('chat account authentication protects moderator access and roles', { timeou
   const wrongOwnerPassword = await postJson(baseUrl, '/api/enter', { username: 'OwnerOne', password: 'wrong-password' });
   assert.equal(wrongOwnerPassword.status, 400);
 
+  await postJson(baseUrl, '/api/register', { username: 'changer', password: 'first-pass' });
+  const rejectedChange = await postJson(baseUrl, '/api/change-password', { username: 'changer', currentPassword: 'bad-pass', newPassword: 'second-pass' });
+  assert.equal(rejectedChange.status, 400);
+  const acceptedChange = await postJson(baseUrl, '/api/change-password', { username: 'changer', currentPassword: 'first-pass', newPassword: 'second-pass' });
+  assert.equal(acceptedChange.status, 200);
+  const oldPasswordLogin = await postJson(baseUrl, '/api/login', { username: 'changer', password: 'first-pass' });
+  assert.equal(oldPasswordLogin.status, 400);
+  const newPasswordLogin = await postJson(baseUrl, '/api/login', { username: 'changer', password: 'second-pass' });
+  assert.equal(newPasswordLogin.status, 200);
+
+  const partyAnswer = await postJson(baseUrl, '/api/party-answer', { visitorId: 'a'.repeat(32), answer: 'yes' });
+  assert.equal(partyAnswer.status, 200);
+  const savedAnswers = JSON.parse(fs.readFileSync(path.join(directory, 'party-answers.json'), 'utf8'));
+  assert.equal(savedAnswers['a'.repeat(32)].answer, 'yes');
+
   const guestEntry = await postJson(baseUrl, '/api/enter', { username: 'mod', password: '' });
   assert.equal(guestEntry.status, 200);
   assert.equal(guestEntry.body.role, null);

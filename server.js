@@ -985,6 +985,44 @@ async function registerAccount(username, password) {
   return account;
 }
 
+function revokeAccountSessions(username) {
+  const key = accountKey(username);
+  let revoked = false;
+  for (const [token, record] of authTokens.entries()) {
+    if (!record.isAccount || accountKey(record.username) !== key) continue;
+    authTokens.delete(token);
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.data.authToken !== token) continue;
+      socket.emit('auth-required');
+      users.delete(socket.id);
+      socket.disconnect(true);
+      revoked = true;
+    }
+  }
+  if (revoked) broadcastUserList();
+}
+
+async function changeAccountPassword(username, currentPassword, newPassword) {
+  const invalidCredentials = 'Nesprávna prezývka alebo aktuálne heslo.';
+  const account = accounts.get(accountKey(username));
+  if (!account || !currentPassword || currentPassword.length > 128) throw new Error(invalidCredentials);
+  const previousHash = account.passwordHash;
+  if (!await bcrypt.compare(currentPassword, previousHash)) throw new Error(invalidCredentials);
+  if (newPassword.length < 4 || newPassword.length > 128) throw new Error('Nové heslo musí mať 4 až 128 znakov.');
+  if (newPassword === currentPassword) throw new Error('Nové heslo musí byť iné ako aktuálne.');
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  if (account.passwordHash !== previousHash) throw new Error(invalidCredentials);
+  account.passwordHash = passwordHash;
+  try {
+    saveAccountStore(accountsFilePath, accounts);
+  } catch (error) {
+    account.passwordHash = previousHash;
+    throw new Error('Heslo sa nepodarilo bezpečne uložiť.');
+  }
+  revokeAccountSessions(account.username);
+}
+
 app.post('/api/enter', loginLimiter, async (req, res) => {
   try {
     const username = normalizeUsername(req.body && req.body.username ? req.body.username : '');
@@ -1040,6 +1078,64 @@ app.post('/api/login', loginLimiter, async (req, res) => {
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message || 'Prihlásenie zlyhalo.' });
   }
+});
+
+app.post('/api/change-password', loginLimiter, async (req, res) => {
+  try {
+    const username = normalizeUsername(req.body && req.body.username ? req.body.username : '');
+    const currentPassword = normalizePassword(req.body && req.body.currentPassword ? req.body.currentPassword : '');
+    const newPassword = normalizePassword(req.body && req.body.newPassword ? req.body.newPassword : '');
+
+    await changeAccountPassword(username, currentPassword, newPassword);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(400).json({ ok: false, message: error.message || 'Zmena hesla zlyhala.' });
+  }
+});
+
+const partyAnswersFilePath = path.join(path.dirname(accountsFilePath), 'party-answers.json');
+const partyAnswers = loadPartyAnswers();
+
+function loadPartyAnswers() {
+  const fs = require('fs');
+  if (!fs.existsSync(partyAnswersFilePath)) return new Map();
+  return new Map(Object.entries(JSON.parse(fs.readFileSync(partyAnswersFilePath, 'utf8'))));
+}
+
+function savePartyAnswers() {
+  const fs = require('fs');
+  const temporaryPath = `${partyAnswersFilePath}.tmp`;
+  fs.mkdirSync(path.dirname(partyAnswersFilePath), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(temporaryPath, JSON.stringify(Object.fromEntries(partyAnswers), null, 2), { mode: 0o600 });
+  fs.renameSync(temporaryPath, partyAnswersFilePath);
+}
+
+app.post('/api/party-answer', (req, res) => {
+  const visitorId = String((req.body && req.body.visitorId) || '');
+  const answer = req.body && req.body.answer;
+  if (!/^[a-f0-9]{32}$/.test(visitorId) || !['yes', 'no'].includes(answer)) {
+    res.status(400).json({ ok: false });
+    return;
+  }
+  const previous = partyAnswers.get(visitorId);
+  if (!previous && partyAnswers.size >= 5000) {
+    res.status(503).json({ ok: false });
+    return;
+  }
+  // The nickname is taken only from a valid session, never from the request body.
+  const session = authTokens.get(String(req.headers['x-auth-token'] || ''));
+  const username = session && session.expiresAt > Date.now() ? session.username : (previous && previous.username) || null;
+  partyAnswers.set(visitorId, { username, answer, updatedAt: new Date().toISOString() });
+  try {
+    savePartyAnswers();
+  } catch (error) {
+    if (previous) partyAnswers.set(visitorId, previous);
+    else partyAnswers.delete(visitorId);
+    console.error('[party-answer] Save failed:', error.message);
+    res.status(500).json({ ok: false });
+    return;
+  }
+  res.json({ ok: true });
 });
 
 app.get('/auth/google', loginLimiter, (req, res) => {

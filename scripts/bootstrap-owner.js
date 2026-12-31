@@ -58,8 +58,26 @@ function askSecret(question) {
   });
 }
 
+async function askNewPassword(question) {
+  const password = await askSecret(question);
+  if (password.length < 4 || password.length > 128) throw new Error('Heslo musí mať 4 až 128 znakov.');
+  const confirmation = await askSecret('Zopakuj heslo: ');
+  if (password !== confirmation) throw new Error('Heslá sa nezhodujú.');
+  return password;
+}
+
+async function resetPassword(accounts, username) {
+  const account = accounts.get(accountKey(username));
+  if (!account) throw new Error('Taký účet neexistuje. Použitie: npm run accounts:reset -- Prezývka');
+  const password = await askNewPassword(`Dočasné heslo účtu ${account.username}: `);
+  account.passwordHash = await bcrypt.hash(password, 10);
+  saveAccountStore(filePath, accounts);
+  console.log(`Heslo účtu ${account.username} bolo zmenené.`);
+}
+
 async function main() {
   const accounts = loadAccountStore(filePath);
+  if (process.argv[2] === '--reset') return resetPassword(accounts, process.argv[3]);
   if (Array.from(accounts.values()).some((account) => account.role === 'owner')) {
     throw new Error('Úložisko už obsahuje účet správcu.');
   }
@@ -68,10 +86,7 @@ async function main() {
   if (!usernamePattern.test(username)) throw new Error('Prezývka musí mať 3 až 20 znakov.');
   const existingAccount = accounts.get(accountKey(username));
 
-  const password = await askSecret(existingAccount ? 'Nové heslo účtu správcu: ' : 'Heslo chat účtu: ');
-  if (password.length < 4 || password.length > 128) throw new Error('Heslo musí mať 4 až 128 znakov.');
-  const confirmation = await askSecret('Zopakuj heslo: ');
-  if (password !== confirmation) throw new Error('Heslá sa nezhodujú.');
+  const password = await askNewPassword(existingAccount ? 'Nové heslo účtu správcu: ' : 'Heslo chat účtu: ');
 
   accounts.set(accountKey(username), {
     username: existingAccount ? existingAccount.username : username,
