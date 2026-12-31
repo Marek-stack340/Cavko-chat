@@ -183,7 +183,10 @@ body.ban-screen-active{overflow:hidden}
 .party-notice-yes{background:#3a7f2a}
 .party-notice-no{background:#c0392b}
 .messages{min-height:540px;max-height:70vh;padding:18px 16px;background:var(--chat-panel-bg);border:1px solid var(--chat-panel-border);border-radius:24px;overflow:auto;box-shadow:inset 0 1px 2px rgba(15,23,42,0.02), 0 16px 32px rgba(2,6,23,0.18)}
-.chat-page-body .chat-app:not(.messenger-mode) .messages{background:linear-gradient(rgba(2,6,23,0.45),rgba(2,6,23,0.45)),url(tapeta.jpg) center/cover,var(--chat-panel-bg)}
+.chat-page-body .chat-app:not(.messenger-mode){background:linear-gradient(rgba(2,6,23,0.45),rgba(2,6,23,0.45)) fixed,url(tapeta.jpg) center/cover fixed}
+.chat-page-body .chat-app:not(.messenger-mode) .messages{background:transparent}
+.chat-page-body .chat-app:not(.messenger-mode) :is(.chat-header,.sidebar-block){background:rgba(255,255,255,0.86)}
+.chat-page-body .chat-app:not(.messenger-mode) :is(.chat-title,.chat-subtitle,.chat-detail,.message-input-row>label){color:#fff;text-shadow:0 1px 3px #000}
 .msg{margin-bottom:12px;display:flex}
 .msg.me{justify-content:flex-end}
 .chat-page-body .chat-app:not(.messenger-mode) .messages .msg{margin-bottom:2px;justify-content:flex-start}
