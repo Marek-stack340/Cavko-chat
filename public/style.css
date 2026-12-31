@@ -372,6 +372,25 @@ body.ban-screen-active{overflow:hidden}
 .quicklink-input:focus{border-color:#4f6bed;box-shadow:0 0 0 3px rgba(79,107,237,0.15)}
 .quicklink-continue{margin:20px 24px 0;padding:16px 20px;border:none;border-radius:12px;background:linear-gradient(180deg,#f5f7fb 0%,#eaf0ff 100%);color:#1f2937;font-size:1.08rem;font-weight:800;cursor:pointer;box-shadow:0 12px 22px rgba(79,107,237,0.15);border:1px solid rgba(79,107,237,0.18)}
 .quicklink-continue:hover{filter:brightness(0.98)}
+.quicklink-modal{width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff}
+.quicklink-header{padding:14px 18px;background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.quicklink-title{font-size:1.25rem;letter-spacing:0;color:#fff}
+.quicklink-close{width:36px;height:36px;font-size:1.6rem}
+.quicklink-compose{overflow-y:auto}
+.quicklink-error{margin:8px 24px 0;color:#b91c1c;font-weight:700}
+.quicklink-error:empty{display:none}
+.quicklink-thread{display:flex;flex-direction:column;height:min(560px,calc(100dvh - 100px));min-height:0}
+.quicklink-thread[hidden]{display:none}
+.quicklink-peer{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#eef4ff;border-bottom:1px solid #dbe4f5;color:#0f172a}
+.quicklink-peer .quicklink-back-arrow{border:0;background:none;cursor:pointer;color:#1d4ed8}
+.quicklink-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px;background:#f8fafc}
+.quicklink-empty{align-self:center;margin:0;padding:5px 14px;border-radius:999px;background:#e2e8f0;color:#475569;font-size:0.85rem}
+.quicklink-bubble{align-self:flex-start;max-width:80%;padding:8px 12px;border-radius:16px;background:#fff;border:1px solid #e2e8f0;color:#0f172a;overflow-wrap:anywhere}
+.quicklink-bubble.mine{align-self:flex-end;background:#dbeafe;border-color:#bfdbfe}
+.quicklink-bubble small{margin-left:8px;color:#64748b;font-size:0.68rem}
+.quicklink-send{display:flex;gap:10px;padding:10px 14px;background:#eef4ff}
+.quicklink-send input{flex:1;min-width:0;padding:11px 16px;border:1px solid #cbd5e1;border-radius:999px;font-size:1rem}
+.quicklink-send button{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:#1d4ed8;color:#fff;font-size:1.1rem;cursor:pointer}
 .profile-modal{position:fixed;inset:0;background:rgba(15,23,42,0.56);display:flex;align-items:center;justify-content:center;z-index:650;padding:20px}
 .profile-photo-prompt{position:fixed;inset:0;z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,0.62)}
 .profile-photo-prompt-panel{width:min(440px,100%);padding:28px 24px 20px;border:1px solid rgba(148,163,184,0.4);border-radius:16px;background:#fff;box-shadow:0 24px 64px rgba(15,23,42,0.3);text-align:center}

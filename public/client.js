@@ -36,7 +36,8 @@ const newsHistoryList = document.getElementById('news-history-list');
 const quicklinkOverlay = document.getElementById('quicklink-overlay');
 const quicklinkClose = document.getElementById('quicklink-close');
 const quicklinkTargetInput = document.getElementById('quicklink-target-input');
-const quicklinkContinue = document.getElementById('quicklink-continue');
+const quicklinkNewForm = document.getElementById('quicklink-new');
+const quicklinkThread = document.getElementById('quicklink-thread');
 const privateThreadHeader = document.getElementById('private-thread-header');
 const privateThreadName = document.getElementById('private-thread-name');
 const privateThreadAvatar = document.getElementById('private-thread-avatar');
@@ -5093,6 +5094,7 @@ socket.on('receive-private-message', (m) => {
     }
   }
 
+  rememberQuicklinkMessage(m);
   addMessage({
     id: m.id,
     username: m.self ? currentUsername : m.from,
@@ -5132,14 +5134,63 @@ function showToast(message) {
   });
 }
 
+const quicklinkThreads = new Map();
+let quicklinkPeer = '';
+
+function findOnlineUser(name) {
+  return activeUsers.find((user) => user.username.toLowerCase() === name.toLowerCase());
+}
+
+function showQuicklinkStep(peer) {
+  quicklinkPeer = peer;
+  quicklinkNewForm.hidden = Boolean(peer);
+  quicklinkThread.hidden = !peer;
+  document.getElementById('quicklink-error').textContent = '';
+  document.getElementById('quicklink-send-error').textContent = '';
+  if (!peer) {
+    quicklinkTargetInput.focus();
+    return;
+  }
+  document.getElementById('quicklink-peer-name').textContent = peer;
+  document.getElementById('quicklink-peer-avatar').textContent = Array.from(peer)[0].toUpperCase();
+  renderQuicklinkMessages();
+  document.getElementById('quicklink-message').focus();
+}
+
+function renderQuicklinkMessages() {
+  const box = document.getElementById('quicklink-messages');
+  const rows = (quicklinkThreads.get(quicklinkPeer.toLowerCase()) || []).map((message) => {
+    const row = document.createElement('div');
+    row.className = `quicklink-bubble${message.self ? ' mine' : ''}`;
+    row.textContent = message.text;
+    const time = document.createElement('small');
+    time.textContent = new Date(message.timestamp).toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+    row.appendChild(time);
+    return row;
+  });
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'quicklink-empty';
+    empty.textContent = 'Zatiaľ ste si nič nenapísali';
+    rows.push(empty);
+  }
+  box.replaceChildren(...rows);
+  box.scrollTop = box.scrollHeight;
+}
+
+function rememberQuicklinkMessage(message) {
+  const peer = message.self ? message.toUsername : message.from;
+  if (!peer) return;
+  const key = peer.toLowerCase();
+  quicklinkThreads.set(key, [...(quicklinkThreads.get(key) || []), message].slice(-50));
+  if (quicklinkPeer.toLowerCase() === key) renderQuicklinkMessages();
+}
+
 function openQuicklinkModal() {
   if (!quicklinkOverlay) return;
-  if (quicklinkTargetInput) {
-    const otherUser = activeUsers.find((user) => user.username !== currentUsername);
-    quicklinkTargetInput.value = otherUser ? otherUser.username : '';
-    quicklinkTargetInput.focus();
-  }
   quicklinkOverlay.style.display = 'flex';
+  quicklinkTargetInput.value = '';
+  showQuicklinkStep('');
 }
 
 function closeQuicklinkModal() {
@@ -5212,19 +5263,31 @@ quicklinkOverlay?.addEventListener('click', (event) => {
   if (event.target === quicklinkOverlay) closeQuicklinkModal();
 });
 quicklinkClose?.addEventListener('click', closeQuicklinkModal);
-quicklinkContinue?.addEventListener('click', () => {
-  const targetName = (quicklinkTargetInput?.value || '').trim();
-  if (!targetName) {
-    showToast('Napíš nick príjemcu.');
+quicklinkNewForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const targetName = quicklinkTargetInput.value.trim();
+  const error = document.getElementById('quicklink-error');
+  const target = targetName && findOnlineUser(targetName);
+  if (!targetName) error.textContent = 'Napíš nick príjemcu.';
+  else if (!target) error.textContent = 'Tento používateľ nie je online.';
+  else if (target.username === currentUsername) error.textContent = 'Sebe odkaz poslať nemôžeš.';
+  else showQuicklinkStep(target.username);
+});
+document.getElementById('quicklink-back')?.addEventListener('click', () => showQuicklinkStep(''));
+document.getElementById('quicklink-send')?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.getElementById('quicklink-message');
+  const error = document.getElementById('quicklink-send-error');
+  const text = input.value.trim();
+  if (!text) return;
+  const target = findOnlineUser(quicklinkPeer);
+  if (!target) {
+    error.textContent = `${quicklinkPeer} už nie je online, odkaz sa neodoslal.`;
     return;
   }
-  const matchedUser = activeUsers.find((user) => user.username.toLowerCase() === targetName.toLowerCase());
-  if (!matchedUser) {
-    showToast('Tento používateľ nie je online.');
-    return;
-  }
-  closeQuicklinkModal();
-  setPrivateTarget(matchedUser.id, matchedUser.username);
+  error.textContent = '';
+  socket.emit('send-private-message', { to: target.id, text, robotActivated: target.username === 'Chat' || undefined });
+  input.value = '';
 });
 profileModal?.addEventListener('click', (event) => {
   if (event.target === profileModal) closeProfileModal();

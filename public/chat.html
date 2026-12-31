@@ -172,11 +172,25 @@
             <div id="quicklink-title" class="quicklink-title">Odkazovač</div>
             <button id="quicklink-close" class="quicklink-close" type="button" aria-label="Zavrieť odkazovač">&times;</button>
           </div>
-          <div class="quicklink-compose">
-            <div class="quicklink-backline"><span class="quicklink-back-arrow">←</span> <span>Nový odkaz</span></div>
+          <form id="quicklink-new" class="quicklink-compose">
+            <div class="quicklink-backline"><span aria-hidden="true">✏️</span> <span>Nový odkaz</span></div>
             <label for="quicklink-target-input" class="quicklink-label">Komu:</label>
             <input id="quicklink-target-input" class="quicklink-input" type="text" placeholder="napíš nick" autocomplete="off">
-            <button id="quicklink-continue" class="quicklink-continue" type="button">Pokračovať</button>
+            <button class="quicklink-continue" type="submit">Pokračovať</button>
+            <p id="quicklink-error" class="quicklink-error" role="alert"></p>
+          </form>
+          <div id="quicklink-thread" class="quicklink-thread" hidden>
+            <div class="quicklink-peer">
+              <button id="quicklink-back" class="quicklink-back-arrow" type="button" aria-label="Späť na nový odkaz">←</button>
+              <span id="quicklink-peer-avatar" class="room-user-avatar-fallback" aria-hidden="true"></span>
+              <strong id="quicklink-peer-name"></strong>
+            </div>
+            <div id="quicklink-messages" class="quicklink-messages" aria-live="polite"></div>
+            <p id="quicklink-send-error" class="quicklink-error" role="alert"></p>
+            <form id="quicklink-send" class="quicklink-send">
+              <input id="quicklink-message" type="text" placeholder="Napíš odkaz…" aria-label="Odkaz" autocomplete="off">
+              <button type="submit" aria-label="Odoslať odkaz">➤</button>
+            </form>
           </div>
         </div>
       </div>
