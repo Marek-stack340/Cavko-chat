@@ -3932,8 +3932,10 @@ function scrollToRepliedMessage(reply) {
 function setActiveRoom(roomName, options = {}) {
   const nextRoom = normalizeRoomName(roomName);
   if (replyTarget && !replyTarget.isPrivate && replyTarget.room !== nextRoom) clearReplyTarget();
+  const roomChanged = nextRoom !== currentRoom;
   currentRoom = nextRoom;
   localStorage.setItem('chatCurrentRoom', currentRoom);
+  if (roomChanged && socket.connected) socket.emit('room:enter', { room: currentRoom });
   updateRoomHighlight();
   renderVisibleMessages();
   if (!options.silent) {

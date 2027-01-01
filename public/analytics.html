@@ -40,6 +40,8 @@
           <button id="refresh-analytics" class="analytics-cta" type="button">Obnoviť dáta</button>
         </div>
 
+        <p id="analytics-denied" class="analytics-card" role="alert" hidden>Štatistiky vidí iba správca. Prihlás sa na úvodnej stránke účtom správcu a potom sa sem vráť.</p>
+
         <section class="analytics-grid" aria-label="Zhrnutie návštevnosti">
           <article class="analytics-stat">
             <div class="kicker">Celkové zobrazenia</div>
@@ -83,7 +85,12 @@
     <script>
       async function loadAnalyticsSummary() {
         try {
-          const response = await fetch('/api/analytics/summary');
+          const response = await fetch('/api/analytics/summary', {
+            headers: { 'x-auth-token': localStorage.getItem('chatAuthToken') || '' }
+          });
+          const denied = response.status === 401 || response.status === 403;
+          document.getElementById('analytics-denied').hidden = !denied;
+          if (!response.ok) return;
           const summary = await response.json();
 
           document.getElementById('total-views').textContent = summary.totalViews ?? 0;

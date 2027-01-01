@@ -99,7 +99,7 @@
           <label for="entry-nick">Prezývka</label>
           <input id="entry-nick" name="username" type="text" maxlength="20" placeholder="napr. Marek" required>
           <label for="entry-password">Heslo účtu (prázdne = hosť)</label>
-          <input id="entry-password" name="password" type="password" autocomplete="current-password" placeholder="Pri prvom vstupe vytvorí účet">
+          <input id="entry-password" name="password" type="password" autocomplete="current-password" placeholder="Nový účet: aspoň 10 znakov">
           <button type="submit">Vstúpiť</button>
           <button class="change-password-link" id="forgot-password-open" type="button">Zabudol som heslo</button>
           <button class="change-password-link" id="change-password-open" type="button">Zmeniť si heslo</button>
@@ -123,9 +123,9 @@
           <label for="forgot-password-code">Záchranný kód</label>
           <input id="forgot-password-code" type="text" maxlength="64" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>
           <label for="forgot-password-new">Nové heslo</label>
-          <input id="forgot-password-new" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <input id="forgot-password-new" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
           <label for="forgot-password-repeat">Zopakuj nové heslo</label>
-          <input id="forgot-password-repeat" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <input id="forgot-password-repeat" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
           <p class="entry-note">Kód dostaneš pri registrácii alebo zmene hesla. Bez neho sa heslo sám obnoviť nedá – napíš správcovi.</p>
           <p class="entry-note recovery-status" id="forgot-password-status" role="status"></p>
           <button type="submit">Nastaviť nové heslo</button>
@@ -141,9 +141,9 @@
           <label for="change-password-current">Aktuálne heslo</label>
           <input id="change-password-current" type="password" maxlength="128" autocomplete="current-password" required>
           <label for="change-password-new">Nové heslo</label>
-          <input id="change-password-new" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <input id="change-password-new" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
           <label for="change-password-repeat">Zopakuj nové heslo</label>
-          <input id="change-password-repeat" type="password" minlength="4" maxlength="128" autocomplete="new-password" required>
+          <input id="change-password-repeat" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
           <p class="entry-note recovery-status" id="change-password-status" role="status"></p>
           <button type="submit">Uložiť nové heslo</button>
           <button class="change-password-link" id="change-password-close" type="button">Zavrieť</button>
@@ -171,7 +171,7 @@
             <label for="register-username">Prezývka</label>
             <input id="register-username" name="username" type="text" maxlength="20" placeholder="napr. Marek" required>
             <label for="register-password">Heslo</label>
-            <input id="register-password" name="password" type="password" minlength="4" placeholder="Minimálne 4 znaky" required>
+            <input id="register-password" name="password" type="password" minlength="10" placeholder="Minimálne 10 znakov" required>
             <button type="submit">Registrovať sa</button>
           </form>
         </div>
@@ -245,22 +245,6 @@
           });
         } catch (error) {
           console.warn('Analytics tracking failed', error);
-        }
-      }
-
-      async function loadLandingAnalyticsSummary() {
-        try {
-          const response = await fetch('/api/analytics/summary');
-          const summary = await response.json();
-          const totalViews = document.getElementById('landing-total-views');
-          const uniqueVisitors = document.getElementById('landing-unique-visitors');
-          const todayVisits = document.getElementById('landing-today-visits');
-
-          if (totalViews) totalViews.textContent = summary.totalViews ?? 0;
-          if (uniqueVisitors) uniqueVisitors.textContent = summary.uniqueVisitors ?? 0;
-          if (todayVisits) todayVisits.textContent = summary.todayViews ?? 0;
-        } catch (error) {
-          console.warn('Analytics summary failed', error);
         }
       }
 
