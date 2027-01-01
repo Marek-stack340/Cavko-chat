@@ -43,7 +43,7 @@ test('the Chat bot answers through the configured API', { timeout: 20000 }, asyn
   const response = await fetch(`${baseUrl}/api/enter`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'host', password: '' })
+    body: JSON.stringify({ username: 'host', password: '', ageGroup: '16plus' })
   });
   const { token } = await response.json();
   socket = io(baseUrl, { auth: { token }, transports: ['websocket'], reconnection: false });

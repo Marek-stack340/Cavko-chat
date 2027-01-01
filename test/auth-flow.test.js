@@ -21,7 +21,7 @@ async function postJson(baseUrl, route, payload) {
   const response = await fetch(`${baseUrl}${route}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({ ageGroup: '16plus', ...payload })
   });
   return { status: response.status, body: await response.json() };
 }
@@ -206,7 +206,7 @@ test('chat account authentication protects moderator access and roles', { timeou
   const [ownerUsers] = await ownerList;
   assert.equal(ownerUsers.find((user) => user.username === 'OwnerOne').role, 'owner');
 
-  const viewerEntry = await postJson(baseUrl, '/api/enter', { username: 'viewer', password: '' });
+  const viewerEntry = await postJson(baseUrl, '/api/enter', { username: 'viewer', password: 'viewer-password' });
   const viewerSocket = io(baseUrl, { auth: { token: viewerEntry.body.token }, transports: ['websocket'], reconnection: false });
   sockets.push(viewerSocket);
   await waitForSocketEvent(viewerSocket, 'connect');

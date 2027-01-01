@@ -26,12 +26,12 @@ test('only the author can delete a guest message', { timeout: 20000 }, async (t)
     if (String(data).includes('running')) resolve();
   }));
 
-  async function join(username) {
+  async function join(username, password = '') {
     const baseUrl = `http://127.0.0.1:${PORT}`;
     const response = await fetch(`${baseUrl}/api/enter`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password: '' })
+      body: JSON.stringify({ username, password, ageGroup: '16plus' })
     });
     const { token } = await response.json();
     const socket = io(baseUrl, { auth: { token }, transports: ['websocket'], reconnection: false });
@@ -66,15 +66,37 @@ test('only the author can delete a guest message', { timeout: 20000 }, async (t)
   author.emit('delete-message', { messageId: id });
   assert.equal((await removed).messageId, id);
 
-  const outsider = await join('cudzi');
-  const incoming = next(other, 'receive-private-message');
-  author.emit('send-private-message', { to: other.id, text: 'tajne' });
+  const outsider = await join('cudzi', 'cudzi-heslo-1');
+  // Guests can neither send nor receive private messages.
+  const notice = (socket, part) => new Promise((resolve) => socket.on('system-message', (text) => {
+    if (String(text).includes(part)) resolve();
+  }));
+  const member = await join('clen', 'clen-heslo-1');
+  const friend = await join('kamarat', 'kamarat-heslo');
+  const watch = (socket) => {
+    const texts = [];
+    socket.on('receive-private-message', (message) => texts.push(message.text));
+    return texts;
+  };
+  const guestInbox = watch(other);
+  const memberInbox = watch(member);
+  const guestRefused = notice(other, 'iba registrovaní');
+  other.emit('send-private-message', { to: member.id, text: 'od hosta' });
+  await guestRefused;
+  const memberRefused = notice(member, 'hosť bez účtu');
+  member.emit('send-private-message', { to: other.id, text: 'pre hosta' });
+  await memberRefused;
+  assert.deepEqual(guestInbox, []);
+  assert.deepEqual(memberInbox, []);
+
+  const incoming = next(friend, 'receive-private-message');
+  member.emit('send-private-message', { to: friend.id, text: 'tajne' });
   const secret = await incoming;
   let leaked = false;
   outsider.on('message-reaction-updated', () => { leaked = true; });
   outsider.emit('toggle-reaction', { messageId: secret.id, emoji: '👍', private: true });
-  const update = next(author, 'message-reaction-updated');
-  other.emit('toggle-reaction', { messageId: secret.id, emoji: '❤️', private: true });
-  assert.deepEqual((await update).reactions, { '❤️': ['iny'] });
+  const update = next(member, 'message-reaction-updated');
+  friend.emit('toggle-reaction', { messageId: secret.id, emoji: '❤️', private: true });
+  assert.deepEqual((await update).reactions, { '❤️': ['kamarat'] });
   assert.equal(leaked, false);
 });

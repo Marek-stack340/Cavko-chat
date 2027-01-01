@@ -42,7 +42,7 @@ test('only the owner runs bingo and a confirmed bingo gives 5 diamonds', { timeo
     const response = await fetch(`${baseUrl}/api/enter`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify({ username, password, ageGroup: '16plus' })
     });
     const { token } = await response.json();
     const socket = io(baseUrl, { auth: { token }, transports: ['websocket'], reconnection: false });
