@@ -11,6 +11,13 @@ function accountKey(username) {
   return String(username || '').trim().toLocaleLowerCase('en-US');
 }
 
+// Age declaration made at entry: under 16 is valid only together with the parent's consent.
+function isValidConsent(consent) {
+  return Boolean(consent) && typeof consent === 'object'
+    && (consent.ageGroup === '16plus' || (consent.ageGroup === 'under16' && consent.parentConsent === true))
+    && typeof consent.at === 'string' && Number.isFinite(Date.parse(consent.at));
+}
+
 function validateAccount(account) {
   if (!account || typeof account.username !== 'string' || !usernamePattern.test(account.username)) {
     throw new Error('Úložisko účtov obsahuje neplatnú prezývku.');
@@ -26,6 +33,9 @@ function validateAccount(account) {
   }
   if (account.googleSubject !== undefined && (typeof account.googleSubject !== 'string' || !/^[A-Za-z0-9_-]{1,255}$/.test(account.googleSubject))) {
     throw new Error(`Účet ${account.username} má neplatnú Google identitu.`);
+  }
+  if (account.consent !== undefined && !isValidConsent(account.consent)) {
+    throw new Error(`Účet ${account.username} má neplatný záznam o súhlase.`);
   }
 }
 
@@ -63,7 +73,8 @@ function loadAccountStore(filePath) {
       passwordHash: account.passwordHash,
       role: account.role,
       ...(account.recoveryHash ? { recoveryHash: account.recoveryHash } : {}),
-      ...(account.googleSubject ? { googleSubject: account.googleSubject } : {})
+      ...(account.googleSubject ? { googleSubject: account.googleSubject } : {}),
+      ...(account.consent ? { consent: account.consent } : {})
     });
   });
   return accounts;
@@ -80,7 +91,8 @@ function saveAccountStore(filePath, accounts) {
       passwordHash: account.passwordHash,
       role: account.role,
       ...(account.recoveryHash ? { recoveryHash: account.recoveryHash } : {}),
-      ...(account.googleSubject ? { googleSubject: account.googleSubject } : {})
+      ...(account.googleSubject ? { googleSubject: account.googleSubject } : {}),
+      ...(account.consent ? { consent: account.consent } : {})
     };
   });
   const contents = `${JSON.stringify({ version: 1, accounts: serializedAccounts }, null, 2)}\n`;

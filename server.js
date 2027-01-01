@@ -61,6 +61,9 @@ const loginLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
+  // Asking for the age (428) is not a failed attempt.
+  skipFailedRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 428,
   message: { ok: false, message: 'Príliš veľa pokusov o prihlásenie. Skús to znova o chvíľu.' }
 });
 
@@ -69,6 +72,9 @@ const registerLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  // Asking for the age (428) is not a failed attempt.
+  skipFailedRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 428,
   message: { ok: false, message: 'Príliš veľa pokusov o registráciu. Skús to znova o chvíľu.' }
 });
 
@@ -950,7 +956,45 @@ function requireOwner(req, res, next) {
   next();
 }
 
-async function authenticateEntry({ username, password, allowGuest = false, createAccount = false }) {
+class ConsentRequiredError extends Error {
+  constructor() {
+    super('Pred vstupom vyber svoj vek. Ak máš menej ako 16 rokov, potrebuješ súhlas rodiča.');
+    this.code = 'consent_required';
+  }
+}
+
+// Returns the age declaration from the request, or null when it is missing or incomplete.
+function readConsent(body) {
+  const ageGroup = body && body.ageGroup;
+  if (ageGroup === '16plus') return { ageGroup, parentConsent: false, at: new Date().toISOString() };
+  if (ageGroup === 'under16' && body.parentConsent === true) {
+    return { ageGroup, parentConsent: true, at: new Date().toISOString() };
+  }
+  return null;
+}
+
+function sendEntryError(res, error, fallback) {
+  if (error.code === 'consent_required') {
+    res.status(428).json({ ok: false, code: error.code, message: error.message });
+    return;
+  }
+  res.status(400).json({ ok: false, message: error.message || fallback });
+}
+
+// Google sign-in does not ask for this declaration yet; add it there before enabling Google sign-in.
+function requireAccountConsent(account, consent) {
+  if (account.consent) return;
+  if (!consent) throw new ConsentRequiredError();
+  account.consent = consent;
+  try {
+    saveAccountStore(accountsFilePath, accounts);
+  } catch (error) {
+    delete account.consent;
+    throw new Error('Účet sa nepodarilo bezpečne uložiť.');
+  }
+}
+
+async function authenticateEntry({ username, password, consent = null, allowGuest = false, createAccount = false }) {
   const normalizedUsername = normalizeUsername(username);
   const passwordValue = normalizePassword(password);
 
@@ -967,6 +1011,7 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
     }
     const passwordOk = await bcrypt.compare(passwordValue, existingAccount.passwordHash);
     if (!passwordOk) throw new Error('Nesprávne heslo.');
+    requireAccountConsent(existingAccount, consent);
     return {
       ok: true,
       created: false,
@@ -978,16 +1023,18 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
 
   if (!passwordValue) {
     if (!allowGuest) throw new Error('Účet s touto prezývkou neexistuje. Najprv sa zaregistruj.');
+    if (!consent) throw new ConsentRequiredError();
     return { ok: true, created: false, username: normalizedUsername, role: null, isAccount: false };
   }
   if (!createAccount) throw new Error('Účet s touto prezývkou neexistuje. Najprv sa zaregistruj.');
   if (passwordValue.length < MIN_PASSWORD_LENGTH || passwordValue.length > 128) {
     throw new Error(`Heslo musí mať ${MIN_PASSWORD_LENGTH} až 128 znakov.`);
   }
+  if (!consent) throw new ConsentRequiredError();
 
   const passwordHash = await bcrypt.hash(passwordValue, 10);
   if (accounts.has(normalizedKey)) throw new Error('Účet s touto prezývkou už existuje.');
-  const newAccount = { username: normalizedUsername, passwordHash, role: 'user' };
+  const newAccount = { username: normalizedUsername, passwordHash, role: 'user', consent };
   const recoveryCode = issueRecoveryCode(newAccount);
   accounts.set(normalizedKey, newAccount);
   try {
@@ -1007,7 +1054,7 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
   };
 }
 
-async function registerAccount(username, password) {
+async function registerAccount(username, password, consent) {
   const normalizedUsername = normalizeUsername(username);
   const passwordValue = normalizePassword(password);
   if (!isValidUsername(normalizedUsername)) {
@@ -1019,10 +1066,11 @@ async function registerAccount(username, password) {
 
   const key = accountKey(normalizedUsername);
   if (accounts.has(key)) throw new Error('Účet s touto prezývkou už existuje.');
+  if (!consent) throw new ConsentRequiredError();
 
   const passwordHash = await bcrypt.hash(passwordValue, 10);
   if (accounts.has(key)) throw new Error('Účet s touto prezývkou už existuje.');
-  const account = { username: normalizedUsername, passwordHash, role: 'user' };
+  const account = { username: normalizedUsername, passwordHash, role: 'user', consent };
   const recoveryCode = issueRecoveryCode(account);
   accounts.set(key, account);
   try {
@@ -1109,14 +1157,14 @@ app.post('/api/enter', loginLimiter, async (req, res) => {
       return;
     }
 
-    const result = await authenticateEntry({ username, password, allowGuest: true, createAccount: true });
+    const result = await authenticateEntry({ username, password, consent: readConsent(req.body), allowGuest: true, createAccount: true });
     const token = createAuthToken(result.username);
     authTokens.get(token).isAccount = result.isAccount;
     recordLeaderboardEntry(result.username);
 
     res.json({ ok: true, created: result.created, token, username: result.username, role: result.role || null, recoveryCode: result.recoveryCode });
   } catch (error) {
-    res.status(400).json({ ok: false, message: error.message || 'Vstup do chatu zlyhal.' });
+    sendEntryError(res, error, 'Vstup do chatu zlyhal.');
   }
 });
 
@@ -1130,12 +1178,12 @@ app.post('/api/register', registerLimiter, async (req, res) => {
       return;
     }
 
-    const { account, recoveryCode } = await registerAccount(username, password);
+    const { account, recoveryCode } = await registerAccount(username, password, readConsent(req.body));
     const token = createAuthToken(account.username);
     recordLeaderboardEntry(account.username);
     res.json({ ok: true, created: true, token, username: account.username, role: account.role, recoveryCode });
   } catch (error) {
-    res.status(400).json({ ok: false, message: error.message || 'Registrácia zlyhala.' });
+    sendEntryError(res, error, 'Registrácia zlyhala.');
   }
 });
 
@@ -1149,12 +1197,12 @@ app.post('/api/login', loginLimiter, async (req, res) => {
       return;
     }
 
-    const result = await authenticateEntry({ username, password });
+    const result = await authenticateEntry({ username, password, consent: readConsent(req.body) });
     const token = createAuthToken(result.username);
 
     res.json({ ok: true, token, username: result.username, role: result.role || null, created: result.created });
   } catch (error) {
-    res.status(400).json({ ok: false, message: error.message || 'Prihlásenie zlyhalo.' });
+    sendEntryError(res, error, 'Prihlásenie zlyhalo.');
   }
 });
 
@@ -1760,15 +1808,21 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const reportedUsername = String(data && data.username ? data.username : '').trim();
-    const reportedText = String(data && data.text ? data.text : '').trim();
-    const roomName = normalizeRoomName(data && data.room ? data.room : 'Spoločná');
+    const isPrivateReport = Boolean(data && data.private === true);
+    const privateMessage = isPrivateReport ? privateReactions.get(Number(data.messageId)) : null;
+    if (isPrivateReport && (!privateMessage || !privateMessage.from || !privateMessage.members.has(socket.id) || privateMessage.from === user.username)) {
+      socket.emit('system-message', 'Táto súkromná správa sa už nedá nahlásiť. Nahlás používateľa tlačidlom v zozname ľudí.');
+      return;
+    }
+    const reportedUsername = isPrivateReport ? privateMessage.from : String(data && data.username ? data.username : '').trim();
+    const reportedText = isPrivateReport ? privateMessage.text : String(data && data.text ? data.text : '').trim();
+    const roomName = isPrivateReport ? 'Súkromná správa' : normalizeRoomName(data && data.room ? data.room : 'Spoločná');
     if (!reportedUsername || !reportedText) {
       socket.emit('system-message', 'Nahlásenie neobsahuje správnu správu.');
       return;
     }
 
-    const safeText = sanitizeProfanity(sanitizeChatText(reportedText)).slice(0, 160);
+    const safeText = sanitizeProfanity(sanitizeChatText(reportedText)).slice(0, isPrivateReport ? MAX_MESSAGE_LENGTH : 160);
     const reportEntry = {
       id: `REPORT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       reporter: user.username,
@@ -2320,7 +2374,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('notify-ignored', (data) => {
-    if (!data || !data.targetName || !data.byName) return;
+    const sender = users.get(socket.id);
+    if (!sender || !data || !data.targetName || !allowPrivateMessage()) return;
     const targetEntry = Array.from(users.values()).find(
       (u) => u.username.toLowerCase() === data.targetName.toString().toLowerCase()
     );
@@ -2328,7 +2383,7 @@ io.on('connection', (socket) => {
     const targetSocket = io.sockets.sockets.get(targetEntry.id);
     if (targetSocket) {
       targetSocket.emit('system-message',
-        `Správal/a si sa tak, že ti ${data.byName} udelil/a ignoráciu.`
+        `Správal/a si sa tak, že ti ${sender.username} udelil/a ignoráciu.`
       );
     }
   });
@@ -2429,8 +2484,23 @@ io.on('connection', (socket) => {
       return;
     }
 
+    // Guests have no role: private messages are only for registered people on both sides.
+    const targetUser = users.get(toId);
+    if (!user.role) {
+      socket.emit('system-message', 'Súkromné správy môžu posielať iba registrovaní používatelia.');
+      return;
+    }
+    if (!targetUser) {
+      socket.emit('system-message', 'Správa sa neodoslala, používateľ už nie je v chate.');
+      return;
+    }
+    if (!targetUser.role) {
+      socket.emit('system-message', `${targetUser.username} je hosť bez účtu, súkromnú správu mu poslať nemôžeš.`);
+      return;
+    }
+
     const payload = {
-      id: Date.now(),
+      id: Date.now() + Math.random(),
       from: user.username,
       fromId: socket.id,
       to: toId,
@@ -2443,6 +2513,8 @@ io.on('connection', (socket) => {
     const targetSocket = io.sockets.sockets.get(toId);
     if (targetSocket) {
       trackPrivateMessage(payload.id, socket.id, toId);
+      // Kept in memory only so that a report holds what was really written.
+      Object.assign(privateReactions.get(payload.id), { from: user.username, text: payload.text });
       targetSocket.emit('receive-private-message', payload);
     }
 
