@@ -1,0 +1,615 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Čavko chat</title>
+    <link rel="icon" href="/logo-cavko.png" type="image/png">
+    <meta name="theme-color" content="#ffffff">
+    <meta property="og:title" content="Čavko chat">
+    <meta property="og:description" content="Retro slovenský chat. Odkazovač, súkromné správy a jednoduché prihlásenie.">
+    <meta property="og:type" content="website">
+    <script>
+      window.GA_MEASUREMENT_ID = 'G-XXXXXXXXXX';
+      if (window.GA_MEASUREMENT_ID && window.GA_MEASUREMENT_ID !== 'G-XXXXXXXXXX' && window.location.hostname !== 'localhost') {
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){window.dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', window.GA_MEASUREMENT_ID, { anonymize_ip: true, send_page_view: true });
+      }
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body class="chat-page-body">
+    <div id="chat-loading-overlay" class="chat-loading-overlay" aria-live="polite" aria-label="Načítava sa chat">
+      <div class="chat-loading-card">
+        <div class="chat-loading-logo" aria-hidden="true">
+          <span class="chat-loading-square square-a"></span>
+          <span class="chat-loading-square square-b"></span>
+          <span class="chat-loading-square square-c"></span>
+          <span class="chat-loading-square square-d"></span>
+        </div>
+        <div class="chat-loading-text">Načítavam</div>
+      </div>
+    </div>
+    <div id="ban-overlay" class="ban-overlay" style="display:none;" aria-live="assertive" aria-modal="true" role="dialog">
+      <div class="ban-card">
+        <div class="ban-icons" aria-hidden="true">
+          <span class="ban-icon ban-icon-left">!</span>
+          <div class="ban-shield-wrap">
+            <span class="ban-shield">🧍</span>
+          </div>
+          <span class="ban-icon ban-icon-right">!</span>
+        </div>
+
+        <h1 id="ban-title">Bol si kicknutý z chatu</h1>
+        <div class="ban-status-slab">Prístup do Čavko chatu je dočasne obmedzený.</div>
+        <p id="ban-warning" class="ban-warning">Moderátorský tím rozhodol o tvojom vykopnutí z chatu.</p>
+
+        <div class="ban-info-box">
+          <div class="ban-info-header">
+            <span class="ban-info-icon">i</span>
+            <h3>Informácie o vykopnutí</h3>
+          </div>
+          <div class="ban-info-grid">
+            <div class="ban-row"><span class="ban-label">Dôvod:</span><span id="ban-reason">Porušenie pravidiel</span></div>
+            <div class="ban-row"><span class="ban-label">Dĺžka:</span><span id="ban-hours">24 hodín</span></div>
+            <div class="ban-row"><span class="ban-label">Začiatok:</span><span id="ban-start">—</span></div>
+            <div class="ban-row"><span class="ban-label">Koniec:</span><span id="ban-end">—</span></div>
+          </div>
+        </div>
+
+        <div class="ban-appeal-panel">
+          <div class="ban-appeal-icon">?</div>
+          <div class="ban-appeal-copy">
+            <h3>Myslíš si, že ide o omyl?</h3>
+            <p>Môžeš požiadať moderátorský tím o preskúmanie rozhodnutia.</p>
+          </div>
+        </div>
+
+        <button id="ban-appeal-btn" class="ban-appeal-submit" type="button">
+          <span class="ban-mail-icon">✉</span>
+          Požiadať o preskúmanie
+        </button>
+      </div>
+    </div>
+    <div id="help-overlay" class="help-overlay" style="display:none;">
+      <div class="help-modal">
+        <button id="help-close" class="help-close" aria-label="Zatvoriť">&times;</button>
+        <div class="help-header-bar">
+          <span>? Návod</span>
+          <button id="help-suggestions-btn" class="help-icon-btn" type="button">� Pripomienky</button>
+        </div>
+        <p class="help-intro">Toto je jednoduchý návod pre nováčikov: napíš správu do okna, môžeš kliknúť na meno pre adresovanie alebo súkromné šepkanie, a ak chceš, skúšaj aj miestnosti a jednoduché príkazy.<br><strong>Administrátorom</strong> je vo svojej miestnosti každý, kto si ju vytvoril.</p>
+        <div id="help-suggestions" class="help-suggestions" style="display:none;">
+          <div class="help-suggestions-title">Pripomienky</div>
+          <div class="feedback-type-row">
+            <label class="feedback-option"><input type="radio" name="feedback-type" value="Návrh čo pridať" checked> Návrh čo pridať</label>
+            <label class="feedback-option"><input type="radio" name="feedback-type" value="Niečo nefunguje"> Niečo nefunguje</label>
+          </div>
+          <ul class="help-suggestions-list">
+            <li>Pridať tmavý režim pre chat</li>
+            <li>Vlastné emotikony pre miestnosti</li>
+            <li>Rýchle tlačidlo pre zdieľanie miestnosti</li>
+            <li>Hlasové upozornenia pre nové správy</li>
+          </ul>
+          <label class="help-suggestions-label" for="suggestion-input">Popis pripomienky:</label>
+          <textarea id="suggestion-input" class="help-suggestions-input" rows="3" placeholder="Napíš svoj návrh alebo popis problému..."></textarea>
+          <button id="suggestion-submit" class="help-suggestions-submit" type="button">Odoslať pripomienku</button>
+        </div>
+
+        <div class="help-section-title">Šepkanie, adresovanie, ignorovanie</div>
+
+        <div class="help-cmd-name">.nick Odkaz...</div>
+        <table class="help-table"><tr><td class="help-label">Popis</td><td>Odkaz sa zobrazí len zvolenému nicku. Dá sa aj kliknúť na zvolený nick v zozname prihlásených.</td></tr><tr><td class="help-label">Príklad</td><td><strong>.fero Čau, toto vidíš len ty!</strong></td></tr></table>
+
+        <div class="help-cmd-name">nick:</div>
+        <table class="help-table"><tr><td class="help-label">Popis</td><td>Odkaz sa príjemcovi zobrazí tučným písmom, preto ho rýchlejšie prečíta. Zobrazí sa tučne aj vtedy, ak je súčasťou odkazu tvoj nick.</td></tr><tr><td class="help-label">Príklad</td><td><strong>fero: Čau, toto máš napísané tučným písmom!</strong></td></tr></table>
+
+        <div class="help-cmd-name">.ignoruj</div>
+        <table class="help-table"><tr><td class="help-label">Popis</td><td>Pridá zvolený nick do zoznamu ignorovaných nickov. Odkazy od ignorovaných nickov sa ti nezobrazujú. Zrušiť ignorovanie môžeš príkazom .neignoruj, alebo cez položku menu "Ignorovaní".</td></tr><tr><td class="help-label">Príklad</td><td><strong>.ignoruj fero</strong></td></tr></table>
+
+        <div class="help-cmd-name">.neignoruj</div>
+        <table class="help-table"><tr><td class="help-label">Popis</td><td>Chat ti bude opäť zobrazovať odkazy od ignorovaného nicku.</td></tr><tr><td class="help-label">Príklad</td><td><strong>.neignoruj fero</strong></td></tr></table>
+
+        <div class="help-cmd-name">All:</div>
+        <table class="help-table"><tr><td class="help-label">Popis</td><td>Funguje len administrátorom miestnosti. Odkaz sa všetkým zobrazí tučným písmom.</td></tr><tr><td class="help-label">Príklad</td><td><strong>All: keď už ste v mojej miestnosti, správajte sa slušne!</strong></td></tr></table>
+
+        <div class="help-section-title">Príkazy</div>
+        <p class="help-intro">Všetky dostupné príkazy nájdeš v sekcii <strong>Príkazy</strong> v pravom paneli chatu. Návod tu popisuje hlavné spôsoby komunikácie, zatiaľ čo samotné príkazy sú sústredené v paneli na boku.</p>
+      </div>
+    </div>
+    <div id="gallery-overlay" class="help-overlay" style="display:none;">
+      <div class="help-modal gallery-modal">
+        <button id="gallery-close" class="help-close" aria-label="Zatvoriť">&times;</button>
+        <div class="help-header-bar">
+          <span>📷 Galéria</span>
+        </div>
+        <div id="gallery-body" class="gallery-body">
+          <div class="gallery-year-group">
+            <h3 class="gallery-year-title">2026</h3>
+            <div class="gallery-grid" id="gallery-grid-2026">
+              <img src="/gallery/2026-chat.png" alt="Čavko chat 2026" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="app chat-app">
+      <header class="chat-header">
+        <div class="topbar-left">
+          <span class="logo-icon chat-brand-icon" aria-label="Logo Čavko chat">
+            <img class="logo-gmail-mark" src="/logo-cavko.png" alt="Čavko chat logo">
+          </span>
+          <span class="logo-text">Čavko chat</span>
+        </div>
+        <nav class="top-menu">
+          <a href="/chat" id="nav-quicklink">Odkazovač</a>
+          <a href="/chat" id="nav-friends">Priatelia</a>
+          <a href="/chat" id="nav-profile">Môj profil</a>
+          <a href="/chat" id="nav-ignore">Ignorovaní</a>
+          <a href="/chat" id="nav-settings">Nastavenia</a>
+          <a href="/chat" id="nav-help">Návod</a>
+          <a href="/chat" id="nav-gallery">Galéria</a>
+          <button id="surprise-open" class="commands-toggle" type="button" hidden>🎁 Prekvapenia</button>
+          <button id="commands-toggle" class="commands-toggle" type="button">Príkazy</button>
+          <button id="moderation-center-btn" class="moderation-btn" type="button" style="display:none;">Centrum moderácie</button>
+          <button id="moderation-bell-btn" class="moderation-bell" type="button" aria-label="Notifikácie">
+            🔔
+            <span id="moderation-notification-badge" class="moderation-badge">0</span>
+          </button>
+          <a href="/" id="nav-logout">Odhlásiť</a>
+        </nav>
+      </header>
+
+      <div class="chat-title">Spoločná</div>
+      <div class="chat-subtitle">Retro miestnosť pre reálne rozhovory, adresovanie a súkromné šepkanie.</div>
+      <div class="chat-detail">V chate vidíš aktuálnych ľudí, môžeš ich osloviť menom alebo poslať súkromnú správu.</div>
+      <div id="quicklink-overlay" class="quicklink-overlay" style="display:none;">
+        <div class="quicklink-modal" role="dialog" aria-modal="true" aria-labelledby="quicklink-title">
+          <div class="quicklink-header">
+            <div id="quicklink-title" class="quicklink-title">Odkazovač</div>
+            <button id="quicklink-close" class="quicklink-close" type="button" aria-label="Zavrieť odkazovač">&times;</button>
+          </div>
+          <form id="quicklink-new" class="quicklink-compose">
+            <div class="quicklink-backline"><span aria-hidden="true">✏️</span> <span>Nový odkaz</span></div>
+            <label for="quicklink-target-input" class="quicklink-label">Komu:</label>
+            <input id="quicklink-target-input" class="quicklink-input" type="text" placeholder="napíš nick" autocomplete="off">
+            <button class="quicklink-continue" type="submit">Pokračovať</button>
+            <p id="quicklink-error" class="quicklink-error" role="alert"></p>
+          </form>
+          <div id="quicklink-thread" class="quicklink-thread" hidden>
+            <div class="quicklink-peer">
+              <button id="quicklink-back" class="quicklink-back-arrow" type="button" aria-label="Späť na nový odkaz">←</button>
+              <span id="quicklink-peer-avatar" class="room-user-avatar-fallback" aria-hidden="true"></span>
+              <strong id="quicklink-peer-name"></strong>
+            </div>
+            <div id="quicklink-messages" class="quicklink-messages" aria-live="polite"></div>
+            <p id="quicklink-send-error" class="quicklink-error" role="alert"></p>
+            <form id="quicklink-send" class="quicklink-send">
+              <input id="quicklink-message" type="text" placeholder="Napíš odkaz…" aria-label="Odkaz" autocomplete="off">
+              <button type="submit" aria-label="Odoslať odkaz">➤</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div id="profile-modal" class="profile-modal" style="display:none;">
+        <div class="profile-panel" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+          <div class="profile-header">
+            <div>
+              <div class="profile-kicker">Profil</div>
+              <h2 id="profile-title">Môj profil</h2>
+            </div>
+            <button id="profile-close" class="profile-close" type="button" aria-label="Zavrieť profil">&times;</button>
+          </div>
+
+          <div class="profile-body">
+            <div class="profile-avatar-box">
+              <div class="profile-avatar-frame">
+                <img id="profile-avatar-preview" class="profile-avatar-preview" alt="Profilová fotka" />
+                <button id="profile-avatar-remove" class="profile-avatar-remove" type="button" aria-label="Odstrániť profilovú fotku" title="Odstrániť profilovú fotku" style="display:none;">&times;</button>
+              </div>
+              <div id="profile-avatar-empty" class="profile-avatar-empty">👤</div>
+              <label class="profile-upload" for="profile-avatar-input">Nahrať profilovku</label>
+              <input id="profile-avatar-input" class="profile-avatar-input" type="file" accept="image/*">
+            </div>
+
+            <div class="profile-fields">
+              <section class="profile-streak" aria-labelledby="profile-streak-title">
+                <span class="profile-streak-fire" aria-hidden="true">🔥</span>
+                <div class="profile-streak-main">
+                  <h3 id="profile-streak-title">Séria dní</h3>
+                  <p><strong id="profile-streak-days">0</strong> dní po sebe</p>
+                  <small id="profile-streak-progress">0/7 dní do zlatého pohára</small>
+                </div>
+                <div class="profile-streak-trophies" title="Získané zlaté poháre">
+                  <span aria-hidden="true">🏆</span>
+                  <strong id="profile-gold-cups">0</strong>
+                </div>
+              </section>
+              <label class="profile-field">
+                <span>Text o sebe</span>
+                <textarea id="profile-bio" rows="4" placeholder="Napíš niečo o sebe..."></textarea>
+              </label>
+
+              <div class="profile-grid-two">
+                <label class="profile-field">
+                  <span>Koľko máš rokov</span>
+                  <input id="profile-age" type="number" min="0" max="120" placeholder="25">
+                </label>
+
+                <label class="profile-field">
+                  <span>Kedy si sa narodil</span>
+                  <input id="profile-birthdate" type="date">
+                </label>
+              </div>
+
+              <div class="profile-grid-two">
+                <label class="profile-field">
+                  <span>Mesto</span>
+                  <input id="profile-city" type="text" placeholder="Bratislava">
+                </label>
+
+                <label class="profile-field">
+                  <span>Stav</span>
+                  <input id="profile-status" type="text" placeholder="online / v práci / študujem">
+                </label>
+              </div>
+
+              <label class="profile-field">
+                <span>Záľuby</span>
+                <input id="profile-hobbies" type="text" placeholder="knihy, hudba, gaming, cestovanie">
+              </label>
+            </div>
+          </div>
+
+          <div class="profile-footer">
+            <button id="profile-cancel" class="profile-secondary" type="button">Zavrieť</button>
+            <button id="profile-save" class="profile-primary" type="button">Uložiť profil</button>
+          </div>
+        </div>
+      </div>
+      <div id="profile-photo-prompt" class="profile-photo-prompt" style="display:none;">
+        <div class="profile-photo-prompt-panel" role="dialog" aria-modal="true" aria-labelledby="profile-photo-prompt-title">
+          <p id="profile-photo-prompt-title">Chceli by ste si dať profilovú fotku do chatu?</p>
+          <p class="profile-photo-prompt-hint">Stlačte tlačidlo „Áno“, a ak nie, stlačte „Nie“.</p>
+          <div class="profile-photo-prompt-actions">
+            <button id="profile-photo-prompt-yes" type="button">Áno</button>
+            <button id="profile-photo-prompt-no" type="button">Nie</button>
+          </div>
+        </div>
+      </div>
+      <div id="snake-game-modal" class="snake-game-modal" style="display:none;">
+        <div class="snake-game-panel" role="dialog" aria-modal="true" aria-labelledby="snake-game-title">
+          <div class="snake-game-header">
+            <div>
+              <div class="snake-game-kicker">Hra</div>
+              <h2 id="snake-game-title">Hadík</h2>
+            </div>
+            <button id="snake-game-close" class="snake-game-close" type="button" aria-label="Zavrieť hru">&times;</button>
+          </div>
+
+          <div class="snake-game-meta">
+            <span>Jablká: <strong id="snake-game-score">0</strong></span>
+            <span>Používaj šípky alebo WASD</span>
+          </div>
+
+          <div id="snake-game-board" class="snake-game-board" aria-live="polite"></div>
+
+          <div id="snake-game-overlay" class="snake-game-overlay" style="display:none;">
+            <div class="snake-game-over-card">
+              <div class="snake-game-over-title">Nabúral si</div>
+              <div class="snake-game-over-actions">
+                <button id="snake-game-retry" class="snake-game-btn primary" type="button">Ešte raz</button>
+                <button id="snake-game-back" class="snake-game-btn secondary" type="button">Späť na sklo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="status-row private-status" id="private-status" style="display:none;">Súkromná správa pre <strong id="private-target-name"></strong></div>
+
+      <!-- MODAL: Nastavenia odosielania -->
+      <div id="send-settings-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:520;align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:20px;padding:24px;min-width:280px;max-width:380px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+          <h2 style="margin:0 0 14px;font-size:1.05rem;color:#3e2513;">⚙ Nastavenia odosielania</h2>
+          <p style="margin:0 0 12px;color:#555;font-size:0.9rem;line-height:1.5;">Zapni súkromné odosielanie, aby každá správa išla konkrétnemu používateľovi.</p>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;color:#333;font-weight:700;">
+            <input id="send-settings-private-toggle" type="checkbox">
+            Posielať súkromne vybranému používateľovi
+          </label>
+          <label for="send-settings-target" style="display:block;margin-bottom:6px;color:#666;font-size:0.85rem;font-weight:700;">Vybraný používateľ</label>
+          <select id="send-settings-target" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:10px;margin-bottom:14px;"></select>
+          <div style="display:flex;gap:10px;">
+            <button id="send-settings-save" style="flex:1;padding:12px;border:none;border-radius:10px;background:#3a7f2a;color:#fff;font-weight:700;cursor:pointer;">Uložiť</button>
+            <button id="send-settings-cancel" style="flex:1;padding:12px;border:none;border-radius:10px;background:#c0392b;color:#fff;font-weight:700;cursor:pointer;">Zavrieť</button>
+          </div>
+        </div>
+      </div>
+
+      <main class="chat-main-layout">
+        <section class="chat-area">
+          <div id="countdown" class="countdown" role="timer" hidden>🎆 Do Nového roka 2027 zostáva <strong id="countdown-time"></strong></div>
+          <div class="messages" id="messages"></div>
+
+          <div class="chat-bottom-row">
+            <div id="private-thread-header" class="private-thread-header" style="display:none;">
+              <div class="private-thread-avatar" id="private-thread-avatar">U</div>
+              <div class="private-thread-meta">
+                <span class="private-thread-name" id="private-thread-name">—</span>
+                <span class="private-thread-sub">Profilová konverzácia</span>
+              </div>
+            </div>
+            <div class="emoji-line" id="emoji-line" aria-label="Emotikony" hidden></div>
+            <div class="quick-game-panel">
+              <div class="quick-game-kicker">HRY/KVÍZY</div>
+              <button id="game-launch-button" class="game-button game-launch-button" type="button">🧠 Spustiť si hru</button>
+              <button id="quick-quiz-btn" class="quick-quiz-btn" type="button">🧠 Spustiť kvíz</button>
+            </div>
+            <div id="reply-preview" class="reply-preview" style="display:none;">
+              <div class="reply-preview-copy">
+                <span class="reply-preview-label">Odpovedáš na</span>
+                <strong id="reply-preview-author"></strong>
+                <span id="reply-preview-text"></span>
+              </div>
+              <button id="reply-cancel" class="reply-cancel" type="button" aria-label="Zrušiť odpoveď" title="Zrušiť odpoveď">&times;</button>
+            </div>
+            <div class="message-input-row">
+              <label for="message-input">Správa</label>
+              <textarea id="message-input" placeholder="Napíš správu..." rows="2"></textarea>
+              <div class="quick-action-row">
+                <button id="emoji-toggle" type="button" aria-controls="emoji-line" aria-expanded="false">Smajlíky</button>
+                <button id="send-btn" type="button" aria-label="Odoslať správu">→</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidebar-right">
+          <div class="sidebar-block">
+            <h2>V miestnosti</h2>
+            <ul id="users-list"></ul>
+            <div class="sidebar-note">1x klik = adresovanie<br>2x klik = šepkanie</div>
+          </div>
+          <div class="sidebar-block">
+            <h2>Miestnosti</h2>
+            <div class="rooms-list">
+              <div class="room-item active" data-permanent="true" data-room-name="Spoločná">Spoločná (1)
+                <button class="room-delete" title="Zmazať miestnosť" aria-label="Zmazať">✕</button>
+              </div>
+            </div>
+            <p id="room-delete-notice" class="room-delete-notice" role="alert" hidden>Neblbni, stálu miestnosť neni možné zrušiť!</p>
+            <div class="room-create">
+              <label for="create-room">Nová miestnosť</label>
+              <input id="create-room" type="text" placeholder="Iba registrovaný a admin môže vytvoriť" disabled />
+              <button id="create-room-btn" type="button" class="small-link">Vytvoriť</button>
+            </div>
+          </div>
+          <div id="commands-block" class="sidebar-block compact" style="display:none;">
+            <h2>Príkazy</h2>
+            <ul class="commands-list">
+              <li><strong>.prec</strong> – označí ťa ako na chvíľu preč</li>
+              <li><strong>.aktivita</strong> – zobrazí tvoju aktivitu len tebe</li>
+              <li><strong>.ignoruj meno</strong> – ignorovať používateľa</li>
+              <li><strong>.neignoruj meno</strong> – zrušiť ignorovanie</li>
+              <li><strong>.vyhodip nick</strong> – admin príkaz na vyhodenie používateľa</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <div id="moderation-gate-modal" class="moderation-center-modal" style="display:none;" aria-modal="true" role="dialog">
+      <form id="moderation-gate-form" class="moderation-gate-panel">
+        <div class="moderation-center-header">
+          <div>
+            <div class="moderation-kicker">Zamknuté</div>
+            <h2>Čavko moderácia</h2>
+          </div>
+          <button id="moderation-gate-close" class="moderation-close" type="button" aria-label="Zavrieť">×</button>
+        </div>
+        <div class="moderation-gate-body">
+          <p>Zadaj heslo k svojmu chat účtu na opätovné overenie.</p>
+          <label for="moderation-gate-password">Heslo chat účtu</label>
+          <input id="moderation-gate-password" type="password" autocomplete="current-password" required>
+          <p id="moderation-gate-error" class="moderation-gate-error"></p>
+          <button class="moderation-confirm-btn" type="submit">Overiť účet</button>
+        </div>
+      </form>
+    </div>
+    <div id="moderation-center-modal" class="moderation-center-modal" style="display:none;" aria-modal="true" role="dialog" aria-labelledby="admin-title">
+      <div id="admin-dashboard" class="moderation-center-panel admin-dashboard">
+        <aside class="admin-sidebar">
+          <a class="admin-brand" href="/" aria-label="Čavko Chat domov">
+            <img src="/logo-cavko.png" alt="Čavko Chat logo">
+            <span>Čavko<br>Chat</span>
+          </a>
+          <nav class="admin-nav" aria-label="Sekcie administrácie">
+            <button class="moderation-tab active" type="button" data-tab="overview" aria-current="page"><span aria-hidden="true">⌂</span>Prehľad</button>
+            <button class="moderation-tab" type="button" data-tab="users"><span aria-hidden="true">♟</span>Používatelia</button>
+            <button class="moderation-tab" type="button" data-tab="history"><span aria-hidden="true">⛨</span>Moderácia</button>
+            <button class="moderation-tab" type="button" data-tab="reports"><span aria-hidden="true">⚑</span>Hlásenia <b id="admin-report-count" hidden>0</b></button>
+            <button class="moderation-tab" type="button" data-tab="appeals"><span aria-hidden="true">⊗</span>Odvolania <b id="admin-appeal-count" hidden>0</b></button>
+            <button class="moderation-tab" type="button" data-tab="stats"><span aria-hidden="true">▥</span>Štatistiky</button>
+            <button class="moderation-tab" type="button" data-tab="notifications"><span aria-hidden="true">▣</span>Oznámenia <b id="admin-notification-count" hidden>0</b></button>
+            <button class="moderation-tab" type="button" data-tab="settings"><span aria-hidden="true">⚙</span>Nastavenia</button>
+            <button class="moderation-tab" type="button" data-tab="security"><span aria-hidden="true">⛨</span>Bezpečnosť</button>
+            <button class="moderation-tab" type="button" data-tab="system"><span aria-hidden="true">⌘</span>Systém</button>
+          </nav>
+          <div class="admin-sidebar-bottom">
+            <div class="admin-profile">
+              <span class="admin-avatar" aria-hidden="true">♛</span>
+              <span class="admin-profile-copy"><strong id="admin-user-name">Admin</strong><small id="admin-user-role">Administrátor</small></span>
+              <span class="admin-profile-status" aria-label="Pripojený"></span>
+            </div>
+            <button id="admin-logout" class="admin-logout" type="button"><span aria-hidden="true">⇥</span>Odhlásiť</button>
+          </div>
+        </aside>
+
+        <div class="admin-workspace">
+          <header class="admin-topbar">
+            <div class="admin-heading">
+              <span class="admin-heading-mark" aria-hidden="true">⛨</span>
+              <div>
+                <p class="admin-eyebrow">Administrácia</p>
+                <h1 id="admin-title">Čavko Chat – Admin Panel</h1>
+                <p class="admin-subtitle">Bezpečné, férové a priateľské miesto pre všetkých!</p>
+              </div>
+            </div>
+            <div class="admin-toolbar">
+              <div class="admin-live-status"><span id="admin-connection-dot"></span><span id="admin-connection-label">Kontrolujem spojenie</span></div>
+              <div class="admin-datetime"><span aria-hidden="true">▦</span><time id="admin-now">—</time></div>
+              <button id="moderation-bell-open" class="admin-icon-button" type="button" aria-label="Otvoriť oznámenia">♟</button>
+              <button id="admin-theme-toggle" class="admin-icon-button" type="button" aria-label="Prepnúť vzhľad" title="Prepnúť vzhľad">☼</button>
+              <button id="moderation-center-close" class="admin-icon-button admin-close" type="button" aria-label="Zavrieť administráciu">×</button>
+            </div>
+          </header>
+
+          <main class="admin-main">
+            <div id="moderation-stats" class="admin-stats"></div>
+            <div class="admin-main-toolbar">
+              <div class="moderation-role-stack">
+                <div class="moderation-pill" id="moderation-pill-role">Správca</div>
+                <div class="moderation-role-subtitle" id="moderation-role-subtitle">[Admin chatu]</div>
+              </div>
+              <button id="admin-refresh" class="admin-refresh" type="button"><span aria-hidden="true">↻</span>Obnoviť údaje</button>
+              <button id="moderation-discard-report-btn" class="moderation-action reject moderation-discard-report-button" type="button">Zahodiť reporty</button>
+            </div>
+            <div id="moderation-content" class="moderation-content admin-content" aria-live="polite"></div>
+          </main>
+        </div>
+      </div>
+    </div>
+    <div id="moderation-action-modal" class="moderation-action-modal" style="display:none;" aria-modal="true" role="dialog">
+      <div class="moderation-action-panel">
+        <div class="moderation-action-header">
+          <div>
+            <div class="moderation-kicker">Moderátorský zásah</div>
+            <h3>Vyberte typ vykonania moderátorského zásahu:</h3>
+          </div>
+          <button id="moderation-action-close" class="moderation-close" type="button" aria-label="Zavrieť potvrdenie">×</button>
+        </div>
+        <div class="moderation-action-form">
+          <label class="moderation-choice"><input type="radio" name="moderation-mode" value="test" checked> Testovací režim – test banu/kicku</label>
+          <label class="moderation-choice"><input type="radio" name="moderation-mode" value="real"> Reálny režim – skutočný ban/kick</label>
+          <div class="moderation-action-grid">
+            <label>
+              <span>Používateľ</span>
+              <input id="moderation-action-target" type="text" readonly>
+            </label>
+            <label>
+              <span>Chat / miestnosť</span>
+              <input id="moderation-action-room" type="text" value="Spoločná">
+            </label>
+            <label>
+              <span>Dôvod zásahu</span>
+              <input id="moderation-action-reason" type="text" value="Porušenie pravidiel">
+            </label>
+            <label>
+              <span>Dĺžka (hodiny)</span>
+              <input id="moderation-action-duration" type="number" min="0" max="240" value="24">
+            </label>
+            <label class="moderation-action-note-field">
+              <span>Interná poznámka</span>
+              <textarea id="moderation-action-note" rows="3" placeholder="Poznámka pre moderátorov..."></textarea>
+            </label>
+          </div>
+        </div>
+        <div class="moderation-confirmation-actions">
+          <button id="moderation-action-cancel" class="moderation-cancel-btn" type="button">Zrušiť</button>
+          <button id="moderation-action-confirm" class="moderation-confirm-btn" type="button">Potvrdiť zásah</button>
+        </div>
+      </div>
+    </div>
+    <div id="appeal-modal" class="appeal-modal" style="display:none;" aria-modal="true" role="dialog">
+      <div class="appeal-panel">
+        <div class="appeal-header">
+          <div>
+            <div class="moderation-kicker">Odvolanie</div>
+            <h3>Požiadať o preskúmanie</h3>
+          </div>
+          <button id="appeal-modal-close" class="moderation-close" type="button" aria-label="Zavrieť odvolanie">×</button>
+        </div>
+        <div class="appeal-form">
+          <label for="appeal-username">Používateľské meno</label>
+          <input id="appeal-username" type="text" readonly>
+          <label for="appeal-type">Typ sankcie</label>
+          <input id="appeal-type" type="text" readonly>
+          <label for="appeal-reason">Dôvod sankcie</label>
+          <input id="appeal-reason" type="text" readonly>
+          <label for="appeal-text">Prečo si myslíš, že ide o omyl?</label>
+          <textarea id="appeal-text" rows="5" placeholder="Napíš dôvod, prečo si myslíš, že ide o omyl..."></textarea>
+          <div class="appeal-actions">
+            <button id="appeal-submit-btn" class="appeal-submit" type="button">Odoslať odvolanie</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="news-history-backdrop" class="news-history-backdrop" aria-hidden="true"></div>
+    <aside id="news-history-panel" class="news-history-panel" aria-hidden="true">
+      <div class="news-history-head">
+        <h3>História noviniek</h3>
+        <button id="news-history-close" type="button" aria-label="Zavrieť históriu">✕</button>
+      </div>
+      <ul id="news-history-list" class="news-history-list"></ul>
+    </aside>
+    <div id="game-modal" class="game-modal" style="display:none;" aria-hidden="true">
+      <div class="game-panel">
+        <div class="game-header">
+          <div>
+            <div class="game-kicker">Hry</div>
+            <h2 id="game-title">Hra</h2>
+          </div>
+          <button id="game-close" class="game-close" type="button" aria-label="Zavrieť hru">×</button>
+        </div>
+        <div id="game-body" class="game-body"></div>
+      </div>
+    </div>
+    <div id="advent-calendar-modal" class="advent-calendar-modal" style="display:none;" aria-hidden="true">
+      <div class="advent-calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="advent-calendar-title">
+        <button id="advent-calendar-close" class="advent-calendar-close" type="button" aria-label="Zavrieť adventný kalendár">&times;</button>
+        <div id="advent-calendar-content"></div>
+      </div>
+    </div>
+    <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive" aria-atomic="true" aria-hidden="true">
+      <div class="countdown-card">
+        <div id="countdown-label" class="countdown-label">Odpočítavanie</div>
+        <div id="countdown-value" class="countdown-value">0</div>
+      </div>
+    </div>
+    <script>
+      const storedUsername = localStorage.getItem('chatUsername')?.trim();
+      if (!storedUsername) {
+        const fallbackUsername = `návštevník_${Math.floor(Math.random() * 900 + 100)}`;
+        localStorage.setItem('chatUsername', fallbackUsername);
+      }
+    </script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="fireworks.js"></script>
+    <script src="/party-notice.js"></script>
+    <script src="client.js"></script>
+    <script src="surprises.js"></script>
+    <script src="bingo.js"></script>
+    <script src="animation.js"></script>
+    <script>
+      async function trackChatAnalytics() {
+        try {
+          await fetch('/api/analytics/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              page: window.location.pathname,
+              referrer: document.referrer || 'Direct',
+              userAgent: navigator.userAgent,
+              screen: window.screen ? `${window.screen.width}x${window.screen.height}` : ''
+            })
+          });
+        } catch (error) {
+          console.warn('Chat analytics tracking failed', error);
+        }
+      }
+      trackChatAnalytics();
+    </script>
+  </body>
+</html>

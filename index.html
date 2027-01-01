@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PVPNPV5F"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){window.dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Pridaj sa do Čavko chatu! Slovenský online chat, nové priateľstvá, zábava a komunitné miestnosti. Vstúp zdarma a začni chatovať.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#f3f7ff">
+    <title>Čavko chat – Slovenská online chatovacia komunita</title>
+    <link rel="canonical" href="https://cavko.sk/">
+    <link rel="icon" href="/logo-cavko.png" type="image/png">
+    <meta property="og:title" content="Čavko chat – Slovenská online chatovacia komunita">
+    <meta property="og:description" content="Čavko chat je slovenská online chatovacia komunita. Pripoj sa, komunikuj s ostatnými používateľmi a objav našu komunitu.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://cavko.sk/">
+    <meta property="og:image" content="https://cavko.sk/og-image.svg">
+    <meta property="og:image:alt" content="Čavko chat logo a komunitný chat">
+    <meta property="og:site_name" content="Čavko chat">
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PXW65D3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){window.dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Čavko chat",
+      "alternateName": "Čavko Chat",
+      "url": "https://cavko.sk/",
+      "publisher": {
+        "@type": "Organization",
+        "name": "Čavko chat",
+        "url": "https://cavko.sk/",
+        "logo": "https://cavko.sk/logo-cavko.png"
+      }
+    }
+    </script>
+  </head>
+  <body class="landing-page-body">
+    <div class="landing-shell-new">
+      <header class="site-header">
+        <div class="brand-lockup">
+          <div class="brand-mark" role="img" aria-label="Logo Čavko chat">
+            <img class="brand-gmail-mark" src="/logo-cavko.png" alt="Čavko chat logo">
+          </div>
+          <div class="brand-copy">
+            <strong>Čavko chat <small class="brand-years">2026 - 2027</small></strong>
+          </div>
+        </div>
+      </header>
+
+      <div id="party-notice" class="party-notice" role="region" aria-label="Silvestrovská párty" hidden>
+        <p class="party-notice-text">🎉 Dnes tu bude silvestrovská párty! Príď sem o 18:00 a párty sa začne! Párty sa končí o 00:00.</p>
+        <div id="party-notice-actions" class="party-notice-actions">
+          <button id="party-notice-yes" class="party-notice-yes" type="button">Áno, určite sa zapojím</button>
+          <button id="party-notice-no" class="party-notice-no" type="button">Prepáč, nemám záujem</button>
+        </div>
+        <p id="party-notice-reply" class="party-notice-reply" aria-live="polite" hidden>Super, tešíme sa na teba o 18:00!</p>
+      </div>
+
+      <section class="hero-card">
+        <div class="hero-copy">
+          <p class="eyebrow">Čavko chat</p>
+          <div class="hero-badges">
+            <span>💬 Chat</span>
+            <span>🧠 Hry</span>
+            <span>🎯 Komunita</span>
+          </div>
+          <h1>Slovenský online chat - Čavko chat</h1>
+          <p class="hero-text">Vstúp rovno, vyber si prezývku a hneď sa pusti do rozhovorov, zábavy a komunitného prostredia. Ak ešte nemáš účet, vytvorí sa automaticky.</p>
+          <div class="hero-stats">
+            <div class="stat-box">
+              <strong>24/7</strong>
+              <span>Online</span>
+            </div>
+            <div class="stat-box">
+              <strong>Skupiny</strong>
+              <span>Miestnosti</span>
+            </div>
+            <div class="stat-box">
+              <strong>Bezpeč.</strong>
+              <span>Prístup</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+          </div>
+        </div>
+        <form id="entry-form" class="entry-card">
+          <h2>Vstúpiť do chatu</h2>
+          <label for="entry-nick">Prezývka</label>
+          <input id="entry-nick" name="username" type="text" maxlength="20" placeholder="napr. Marek" required>
+          <label for="entry-password">Heslo účtu (prázdne = hosť)</label>
+          <input id="entry-password" name="password" type="password" autocomplete="current-password" placeholder="Nový účet: aspoň 10 znakov">
+          <button type="submit">Vstúpiť</button>
+          <button class="change-password-link" id="forgot-password-open" type="button">Zabudol som heslo</button>
+          <button class="change-password-link" id="change-password-open" type="button">Zmeniť si heslo</button>
+        </form>
+      </section>
+
+      <dialog class="password-dialog" id="forgot-password-dialog" aria-labelledby="forgot-password-title">
+        <form id="forgot-password-form" class="entry-card">
+          <h2 id="forgot-password-title">Zabudol som heslo</h2>
+          <label for="forgot-password-nick">Prezývka</label>
+          <input id="forgot-password-nick" name="username" type="text" maxlength="20" autocomplete="username" required>
+          <label for="forgot-password-code">Záchranný kód</label>
+          <input id="forgot-password-code" type="text" maxlength="64" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>
+          <label for="forgot-password-new">Nové heslo</label>
+          <input id="forgot-password-new" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <label for="forgot-password-repeat">Zopakuj nové heslo</label>
+          <input id="forgot-password-repeat" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <p class="entry-note">Kód dostaneš pri registrácii alebo zmene hesla. Bez neho sa heslo sám obnoviť nedá – napíš správcovi.</p>
+          <p class="entry-note recovery-status" id="forgot-password-status" role="status"></p>
+          <button type="submit">Nastaviť nové heslo</button>
+          <button class="change-password-link" id="forgot-password-close" type="button">Zavrieť</button>
+        </form>
+      </dialog>
+
+      <dialog class="password-dialog" id="change-password-dialog" aria-labelledby="change-password-title">
+        <form id="change-password-form" class="entry-card">
+          <h2 id="change-password-title">Zmeniť si heslo</h2>
+          <label for="change-password-nick">Prezývka</label>
+          <input id="change-password-nick" name="username" type="text" maxlength="20" autocomplete="username" required>
+          <label for="change-password-current">Aktuálne heslo</label>
+          <input id="change-password-current" type="password" maxlength="128" autocomplete="current-password" required>
+          <label for="change-password-new">Nové heslo</label>
+          <input id="change-password-new" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <label for="change-password-repeat">Zopakuj nové heslo</label>
+          <input id="change-password-repeat" type="password" minlength="10" maxlength="128" autocomplete="new-password" required>
+          <p class="entry-note recovery-status" id="change-password-status" role="status"></p>
+          <button type="submit">Uložiť nové heslo</button>
+          <button class="change-password-link" id="change-password-close" type="button">Zavrieť</button>
+        </form>
+      </dialog>
+
+      <section class="registration-card" aria-label="Registrácia">
+        <div class="registration-header">
+          <div>
+            <p class="eyebrow eyebrow-tight">Registrácia</p>
+            <h2>Vytvor si vlastný účet</h2>
+          </div>
+          <span class="registration-badge">Bezpečné</span>
+        </div>
+        <div class="registration-grid">
+          <div class="registration-copy">
+            <p>Registrácia ti umožní pridať si vlastnú prezývku, rýchlejšie sa prihlasovať a mať lepšiu kontrolu nad vstupom do chatu.</p>
+            <ul>
+              <li>Vlastný nick</li>
+              <li>Jednoduché prihlásenie</li>
+              <li>Bezpečný vstup do chatu</li>
+            </ul>
+          </div>
+          <form id="register-form" class="register-form">
+            <label for="register-username">Prezývka</label>
+            <input id="register-username" name="username" type="text" maxlength="20" placeholder="napr. Marek" required>
+            <label for="register-password">Heslo</label>
+            <input id="register-password" name="password" type="password" minlength="10" placeholder="Minimálne 10 znakov" required>
+            <button type="submit">Registrovať sa</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="leaderboard" class="leaderboard-card" aria-label="Rebríček najviac vstupov">
+        <div class="leaderboard-header">
+          <h2>Rebríček návštev</h2>
+          <span>Najviac krát v chate</span>
+        </div>
+        <div class="leaderboard-table-wrap">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Meno</th>
+                <th>Vstupy</th>
+                <th>💎 Diamanty</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body">
+              <tr>
+                <td colspan="3">Načítavam...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-tag">Rýchly vstup</span>
+          <h3>Rýchly vstup</h3>
+          <p>Stačí zadať prezývku a môžeš hneď začať.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-tag">Bez problémov</span>
+          <h3>Bez problémov</h3>
+          <p>Prihlasovací proces bol zjednodušený a už nezasahuje do chatu.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-tag">Komunita</span>
+          <h3>Moderný prístup</h3>
+          <p>Jednoduché rozhranie, príjemná atmosféra a bez zbytočných komplikácií.</p>
+        </article>
+      </section>
+
+      <footer class="site-footer">
+        <nav class="top-nav" aria-label="Právne informácie">
+          <a href="/privacy">Súkromie</a>
+          <a href="/terms">Podmienky</a>
+          <a href="/contact">Kontakt</a>
+          <a href="/chat">Vstúpiť do Čavko chatu</a>
+        </nav>
+      </footer>
+
+    </div>
+
+    <script src="/party-notice.js"></script>
+    <script src="/age-consent.js"></script>
+    <script>
+      async function trackLandingAnalytics() {
+        try {
+          await fetch('/api/analytics/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              page: window.location.pathname,
+              referrer: document.referrer || 'Direct',
+              userAgent: navigator.userAgent,
+              screen: window.screen ? `${window.screen.width}x${window.screen.height}` : ''
+            })
+          });
+        } catch (error) {
+          console.warn('Analytics tracking failed', error);
+        }
+      }
+
+      const nickInput = document.getElementById('entry-nick');
+      const form = document.getElementById('entry-form');
+      const registerForm = document.getElementById('register-form');
+      const googleSignInButton = document.getElementById('google-signin-button');
+      const leaderboardBody = document.getElementById('leaderboard-body');
+      const landingLogout = document.getElementById('landing-logout');
+      async function renderLeaderboard() {
+        if (!leaderboardBody) return;
+        const showMessage = (text) => {
+          const row = document.createElement('tr');
+          const cell = row.insertCell();
+          cell.colSpan = 3;
+          cell.textContent = text;
+          leaderboardBody.replaceChildren(row);
+        };
+
+        try {
+          const response = await fetch('/api/leaderboard');
+          const { entries } = await response.json();
+          if (!entries.length) {
+            showMessage('Zatiaľ nie sú žiadne záznamy.');
+            return;
+          }
+
+          const me = (localStorage.getItem('chatUsername') || '').toLowerCase();
+          const rows = entries.map((entry, index) => {
+            const isMe = entry.name.toLowerCase() === me;
+            if (index >= 10 && !isMe) return null;
+            const row = document.createElement('tr');
+            if (isMe) row.className = 'leaderboard-me';
+            const rank = document.createElement('span');
+            rank.className = 'leaderboard-rank';
+            rank.textContent = `${index + 1}.`;
+            row.insertCell().append(rank, ` ${entry.name}${isMe ? ' (ty)' : ''}`);
+            row.insertCell().textContent = entry.count;
+            row.insertCell().textContent = entry.diamonds || 0;
+            return row;
+          }).filter(Boolean);
+          leaderboardBody.replaceChildren(...rows);
+        } catch (error) {
+          showMessage('Rebríček sa nepodarilo načítať.');
+        }
+      }
+
+      const savedNick = localStorage.getItem('chatUsername');
+      if (savedNick) {
+        // Older versions saved a visitor nickname with a hyphen, which the server refuses.
+        nickInput.value = savedNick.replace(/^návštevník-/, 'návštevník_');
+      }
+
+      renderLeaderboard();
+
+      const googleAuthError = new URLSearchParams(window.location.search).get('google_auth_error');
+      const googleAuthErrorMessages = {
+        not_configured: 'Prihlásenie cez Google ešte nie je nakonfigurované.',
+        cancelled: 'Prihlásenie cez Google bolo zrušené.',
+        failed: 'Prihlásenie cez Google zlyhalo. Skús to znova.'
+      };
+      if (googleAuthError && googleAuthErrorMessages[googleAuthError]) {
+        alert(googleAuthErrorMessages[googleAuthError]);
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('google_auth_error');
+        window.history.replaceState({}, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+      }
+
+      googleSignInButton?.addEventListener('click', () => {
+        window.location.assign('/auth/google');
+      });
+
+      landingLogout?.addEventListener('click', (event) => {
+        event.preventDefault();
+        localStorage.removeItem('chatUsername');
+        localStorage.removeItem('chatRegistered');
+        localStorage.removeItem('chatAuthToken');
+        window.location.href = '/';
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const username = nickInput.value.trim();
+        const password = document.getElementById('entry-password').value.trim();
+
+        if (!username) {
+          alert('Zadaj prezývku.');
+          return;
+        }
+
+        try {
+          const { response, data } = await postWithAgeConsent('/api/enter', { username, password });
+          if (!response) return;
+          if (!response.ok || !data.ok) {
+            alert(data.message || 'Vstup do chatu zlyhal.');
+            return;
+          }
+
+          localStorage.setItem('chatUsername', username);
+          localStorage.setItem('chatRegistered', 'true');
+          if (data.token) {
+            localStorage.setItem('chatAuthToken', data.token);
+          }
+          if (data.recoveryCode) window.prompt('Odlož si záchranný kód na obnovu hesla:', data.recoveryCode);
+          window.location.href = '/chat';
+        } catch (error) {
+          alert('Vstup do chatu zlyhal. Skús to znova.');
+        }
+      });
+
+      registerForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const username = document.getElementById('register-username').value.trim();
+        const password = document.getElementById('register-password').value.trim();
+
+        if (!username || !password) {
+          alert('Vyplň prezývku a heslo.');
+          return;
+        }
+
+        try {
+          const { response, data } = await postWithAgeConsent('/api/register', { username, password });
+          if (!response) return;
+          if (!response.ok || !data.ok) {
+            alert(data.message || 'Registrácia zlyhala.');
+            return;
+          }
+
+          localStorage.setItem('chatUsername', username);
+          localStorage.setItem('chatRegistered', 'true');
+          if (data.token) localStorage.setItem('chatAuthToken', data.token);
+          if (data.recoveryCode) window.prompt('Odlož si záchranný kód na obnovu hesla:', data.recoveryCode);
+          window.location.href = '/chat';
+        } catch (error) {
+          alert('Registrácia zlyhala. Skús to znova.');
+        }
+      });
+
+      function setupPasswordDialog(name, url, secretField, secretKey) {
+        const dialog = document.getElementById(`${name}-dialog`);
+        const form = document.getElementById(`${name}-form`);
+        const status = document.getElementById(`${name}-status`);
+        const field = (suffix) => document.getElementById(`${name}-${suffix}`);
+
+        field('open').addEventListener('click', () => {
+          form.reset();
+          status.textContent = '';
+          field('nick').value = nickInput.value.trim();
+          dialog.showModal();
+        });
+        field('close').addEventListener('click', () => dialog.close());
+
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const username = field('nick').value.trim();
+          const newPassword = field('new').value.trim();
+
+          if (newPassword !== field('repeat').value.trim()) {
+            status.textContent = 'Nové heslá sa nezhodujú.';
+            return;
+          }
+
+          const submitButton = form.querySelector('button[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username, newPassword, [secretKey]: field(secretField).value.trim() })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.ok) {
+              status.textContent = data.message || 'Zmena hesla zlyhala.';
+              return;
+            }
+
+            if ((localStorage.getItem('chatUsername') || '').toLowerCase() === username.toLowerCase()) {
+              localStorage.removeItem('chatAuthToken');
+            }
+            form.reset();
+            status.textContent = `Heslo bolo zmenené. Nový záchranný kód: ${data.recoveryCode} – odlož si ho, už sa nezobrazí.`;
+          } catch (error) {
+            status.textContent = 'Zmena hesla zlyhala. Skús to znova.';
+          } finally {
+            submitButton.disabled = false;
+          }
+        });
+      }
+
+      setupPasswordDialog('forgot-password', '/api/reset-password', 'code', 'recoveryCode');
+      setupPasswordDialog('change-password', '/api/change-password', 'current', 'currentPassword');
+    </script>
+  </body>
+</html>
