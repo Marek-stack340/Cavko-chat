@@ -1,0 +1,9 @@
+.seo-page{margin:0;background:#f4f6fa;color:#1c2430;font:18px/1.6 system-ui,sans-serif}
+.seo-page main{max-width:680px;margin:0 auto;padding:24px 20px 48px}
+.seo-page h1{font-size:1.8rem;line-height:1.2}
+.seo-page h2{font-size:1.25rem;margin-top:1.8em}
+.seo-page a{color:#1a4fa3}
+.seo-page li{margin:.35em 0}
+.seo-page a.seo-btn{display:inline-block;background:#1a4fa3;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;margin-top:12px}
+.seo-links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:20px 0;font-size:16px}
+.seo-home{justify-content:center;padding:20px}
