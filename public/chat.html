@@ -581,7 +581,7 @@
     <script>
       const storedUsername = localStorage.getItem('chatUsername')?.trim();
       if (!storedUsername) {
-        const fallbackUsername = `návštevník-${Math.floor(Math.random() * 900 + 100)}`;
+        const fallbackUsername = `návštevník_${Math.floor(Math.random() * 900 + 100)}`;
         localStorage.setItem('chatUsername', fallbackUsername);
       }
     </script>

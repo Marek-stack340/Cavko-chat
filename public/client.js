@@ -1167,9 +1167,36 @@ function loadNewsHistoryEntries() {
     return [];
   }
 }
+const SHARED_PROFILE_KEY = 'chatProfileV1';
+
+// Each nickname has its own profile, so people sharing one device do not see each other's photo.
+function profileOwnerKey(username) {
+  return String(username || '').trim().toLocaleLowerCase('en-US');
+}
+
+function profileStorageKey() {
+  return `${SHARED_PROFILE_KEY}:${profileOwnerKey(localStorage.getItem('chatUsername'))}`;
+}
+
+// Older versions kept one profile for the whole browser. Only its owner knows whose it is.
+function claimSharedProfile(username) {
+  const shared = localStorage.getItem(SHARED_PROFILE_KEY);
+  if (!shared || localStorage.getItem(profileStorageKey())) return;
+  const askedKey = `${SHARED_PROFILE_KEY}Asked`;
+  const asked = (localStorage.getItem(askedKey) || '').split('|');
+  if (asked.includes(profileOwnerKey(username))) return;
+  if (window.confirm(`V tomto zariadení je uložený starší profil s fotkou alebo údajmi. Patrí tebe, ${username}? Ak nie, stlač Zrušiť.`)) {
+    localStorage.removeItem(SHARED_PROFILE_KEY);
+    localStorage.removeItem(askedKey);
+    localStorage.setItem(profileStorageKey(), shared);
+    return;
+  }
+  localStorage.setItem(askedKey, [...asked.filter(Boolean), profileOwnerKey(username)].join('|'));
+}
+
 function loadProfileData() {
   try {
-    const raw = localStorage.getItem('chatProfileV1');
+    const raw = localStorage.getItem(profileStorageKey());
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -1178,7 +1205,7 @@ function loadProfileData() {
   }
 }
 function saveProfileData(data) {
-  localStorage.setItem('chatProfileV1', JSON.stringify(data));
+  localStorage.setItem(profileStorageKey(), JSON.stringify(data));
 }
 function resizeProfileAvatarSource(source) {
   const originalMatch = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
@@ -1273,7 +1300,22 @@ function openProfilePhotoPrompt() {
 let newsHistoryEntries = loadNewsHistoryEntries();
 let lastClearTime = Number(localStorage.getItem('chatClearAt') || 0) || 0;
 let countdownState = null;
-let profilePhotoPromptShown = false;
+const PHOTO_PROMPT_SEEN_KEY = 'chatPhotoPromptSeen';
+
+// The photo offer is shown once for each nickname in this browser.
+function claimPhotoPrompt(username) {
+  let seen = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(PHOTO_PROMPT_SEEN_KEY));
+    if (Array.isArray(saved)) seen = saved;
+  } catch (error) {
+    // A damaged record only means that the offer is shown once more.
+  }
+  const key = profileOwnerKey(username);
+  if (seen.includes(key)) return false;
+  localStorage.setItem(PHOTO_PROMPT_SEEN_KEY, JSON.stringify([...seen, key].slice(-50)));
+  return true;
+}
 let profilePhotoPromptPending = false;
 let adventCalendarShown = false;
 let quizLobbyPlayers = new Set();
@@ -4623,6 +4665,7 @@ function sendJoin() {
   updateCreateRoomControl();
   updateModerationAccess();
   socket.emit('join', { username: currentUsername, room: currentRoom });
+  claimSharedProfile(currentUsername);
   shareProfileAvatarAfterJoin();
   socket.emit('moderation-center:request');
 }
@@ -4665,8 +4708,7 @@ socket.on('connect', () => {
   addMessage({ system: true, text: joinPrompt, timestamp: new Date().toISOString() });
   showRandomConversationTopic();
   sendJoin();
-  if (!profilePhotoPromptShown && !loadProfileData().avatarDataUrl) {
-    profilePhotoPromptShown = true;
+  if (!loadProfileData().avatarDataUrl && claimPhotoPrompt(currentUsername)) {
     openProfilePhotoPrompt();
   }
   applyMessengerMode();

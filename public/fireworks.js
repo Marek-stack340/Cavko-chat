@@ -6,8 +6,10 @@
   const RISE = 1000;
   const LIFE = 2000;
   const COLORS = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff'];
-  const SMALL = { count: 6, spacing: 800, sparks: 80, size: 0.25 };
-  const BIG = { count: 50, spacing: 500, sparks: 140, size: 0.4, big: true };
+  // The last burst starts 2 s after the first one, so every show ends within 5 s.
+  const DURATION = 5000;
+  const SMALL = { count: 6, spacing: 400, sparks: 80, size: 0.25 };
+  const BIG = { count: 11, spacing: 200, sparks: 140, size: 0.4, big: true };
   const preview = new URLSearchParams(window.location.search).get('ohnostroj');
 
   function play(show) {
@@ -20,7 +22,10 @@
     text.setAttribute('role', 'status');
     layer.append(canvas, text);
     document.body.append(layer);
-    setTimeout(() => layer.remove(), (show.count - 1) * show.spacing + RISE + LIFE + 2000);
+    setTimeout(() => layer.remove(), DURATION);
+    // The layer takes the click, so it does not press a button hidden underneath.
+    layer.style.pointerEvents = 'auto';
+    layer.addEventListener('click', () => layer.remove());
 
     const showText = () => { text.textContent = 'Šťastný nový rok 2027!!!'; };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

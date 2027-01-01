@@ -286,7 +286,8 @@
 
       const savedNick = localStorage.getItem('chatUsername');
       if (savedNick) {
-        nickInput.value = savedNick;
+        // Older versions saved a visitor nickname with a hyphen, which the server refuses.
+        nickInput.value = savedNick.replace(/^návštevník-/, 'návštevník_');
       }
 
       renderLeaderboard();
