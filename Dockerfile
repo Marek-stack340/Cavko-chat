@@ -1,10 +1,10 @@
-FROM node:20-slim
+FROM node:24-slim
 
 WORKDIR /usr/src/app
 
 # Install dependencies first for caching
 COPY package.json package-lock.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Copy source
 COPY . ./
