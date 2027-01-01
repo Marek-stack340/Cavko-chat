@@ -10,14 +10,13 @@
     <div class="app hero">
       <header><h1>Registrácia</h1></header>
       <main>
-        <p class="hero-text">Zadaj svoje meno a e-mail pre rýchlu prípravu do chatu.</p>
+        <p class="hero-text">Zvoľ si prezývku a heslo. Nepoužívaj svoje celé meno.</p>
         <form id="register-form" class="register-form">
-          <input id="reg-username" type="text" placeholder="Tvoje meno" maxlength="20" required />
+          <input id="reg-username" type="text" placeholder="Prezývka" maxlength="20" required />
           <input id="reg-password" type="password" placeholder="Minimálne 10 znakov" minlength="10" required />
-          <input id="reg-email" type="email" placeholder="Tvoj e-mail" required />
           <button class="button-large" type="submit">Uložiť</button>
         </form>
-        <p class="hero-text secondary">Po registrácii bude meno automaticky dostupné pri vstupe do chatu.</p>
+        <p class="hero-text secondary">Po registrácii bude prezývka automaticky dostupné pri vstupe do chatu.</p>
         <a class="button-secondary" href="/chat">Vstúpiť do chatu</a>
       </main>
     </div>
@@ -42,6 +41,7 @@
       </div>
     </div>
 
+    <script src="/age-consent.js"></script>
     <script>
       const GA_TRACKING_ID = 'G-XXXXXXXXXX';
       const GA_CONSENT_KEY = 'gaAnalyticsConsent';
@@ -103,7 +103,6 @@
       const form = document.getElementById('register-form');
       const usernameField = document.getElementById('reg-username');
       const passwordField = document.getElementById('reg-password');
-      const emailField = document.getElementById('reg-email');
 
       const savedUsername = localStorage.getItem('chatUsername');
       if (savedUsername) {
@@ -114,7 +113,6 @@
         event.preventDefault();
         const username = usernameField.value.trim();
         const password = passwordField.value.trim();
-        const email = emailField.value.trim();
         if (!username) {
           alert('Zadaj meno.');
           return;
@@ -123,17 +121,9 @@
           alert('Zadaj heslo.');
           return;
         }
-        if (!email) {
-          alert('Zadaj e-mail.');
-          return;
-        }
-        fetch('/api/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password, email })
-        })
-          .then(async (response) => {
-            const payload = await response.json().catch(() => ({}));
+        postWithAgeConsent('/api/register', { username, password })
+          .then(({ response, data: payload }) => {
+            if (!response) return;
             if (!response.ok || !payload.ok) {
               throw new Error(payload.message || 'Registrácia zlyhala.');
             }

@@ -9,6 +9,7 @@
     <title>Zásady ochrany súkromia – Čavko chat</title>
     <link rel="icon" href="/logo-cavko.png" type="image/png">
     <link rel="stylesheet" href="/style.css">
+    <style>.analytics-card ul{padding-left:20px;list-style:disc}.analytics-card li{display:list-item;padding:6px 0;border:0}.analytics-card h2{margin-top:24px}</style>
   </head>
   <body class="landing-page-body">
     <div class="landing-shell-new">
@@ -41,28 +42,49 @@
         </div>
 
         <section class="analytics-card">
-          <p><strong>Prevádzkovateľ:</strong> [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
-          <p><strong>Platnosť od:</strong> [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <p><strong>Prevádzkovateľ:</strong> <mark>[DOPLNIŤ: meno prevádzkovateľa]</mark></p>
+          <p><strong>Kontakt:</strong> <mark>[DOPLNIŤ: kontaktný e-mail]</mark></p>
+          <p><strong>Platnosť od:</strong> 1. januára 2027</p>
 
-          <h2>Aké údaje sa môžu spracúvať</h2>
-          <p>Aplikácia pracuje s prezývkou a heslom účtu; heslo sa v serverovom kóde ukladá ako hash. Pri vstupe sa v prehliadači ukladajú aj údaje potrebné na zachovanie prihlásenia.</p>
-          <p>V chate sa spracúva obsah správ, prezývka, miestnosť a čas odoslania. Používateľ môže odoslať aj nahlásenie správy alebo odvolanie voči moderátorskému rozhodnutiu.</p>
-          <p>Vlastná analytika aplikácie zaznamenáva stránku, zdroj návštevy, čas a identifikátor vytvorený z IP adresy a časti user-agentu. Aplikácia v prehliadači používa aj localStorage pre vybrané nastavenia a stav prihlásenia.</p>
-          <p>Samostatný registračný formulár odosiela aj e-mailovú adresu, ale aktuálny registračný endpoint ju podľa kódu neukladá do účtu. Spracúvanie e-mailu a prípadnú obnovu hesla treba zosúladiť s tým, čo bude služba skutočne robiť. [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <h2>V skratke</h2>
+          <p>Na vstup stačí prezývka. Nepýtame si celé meno, adresu, telefón ani e-mail. Údaje nepredávame. Ak máš menej ako 16 rokov, potrebuješ súhlas rodiča alebo zákonného zástupcu.</p>
 
-          <h2>Účely, právny základ a doba uchovávania</h2>
-          <p>Účely spracúvania, príslušný právny základ a doba uchovávania jednotlivých údajov: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
-          <p>V aktuálnom serverovom kóde sú účty, správy, nahlásenia a odvolania držané v pamäti procesu. Uchovávanie v produkčnom prostredí, serverové a hostingové logy a prípadné zálohy: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <h2>Aké údaje spracúvame</h2>
+          <ul>
+            <li><strong>Účet:</strong> prezývka, heslo a záchranný kód (uložené iba ako odtlačok, z ktorého sa nedajú prečítať), rola v chate a potvrdenie veku a súhlasu rodiča s dátumom.</li>
+            <li><strong>Správy v miestnostiach:</strong> text, prezývka, miestnosť, čas a reakcie. Vidí ich každý, kto je v miestnosti, aj hosť bez účtu.</li>
+            <li><strong>Súkromné správy:</strong> posielať si ich môžu iba registrovaní používatelia. Správca a moderátori ich nevidia, kým ich niekto z účastníkov nenahlási. Nie sú šifrované medzi účastníkmi, preto do nich nepíš nič tajné.</li>
+            <li><strong>Profilová fotka:</strong> ak si ju pridáš, vidia ju ostatní v chate. Odporúčame nepoužívať fotku svojej tváre.</li>
+            <li><strong>Hry a návštevy:</strong> prezývka, počet vstupov, dni návštev, poháre, diamanty a odpoveď na pozvánku na párty. Rebríček s prezývkami je verejný.</li>
+            <li><strong>Bezpečnosť:</strong> nahlásenia, odvolania a zásahy moderátorov.</li>
+            <li><strong>Návštevnosť:</strong> navštívená stránka, odkiaľ si prišiel, čas a označenie z IP adresy a typu prehliadača. Štatistiky vidí iba správca.</li>
+          </ul>
 
-          <h2>Cookies a externé služby</h2>
-          <p>Homepage načítava dva Google Tag Manager kontajnery. Ich vlastník, nastavené tagy, cookies, príjemcovia údajov a prípadné prenosy údajov: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <h2>Prečo ich spracúvame</h2>
+          <p>Účet, správy, profil a hry spracúvame na základe súhlasu, aby chat fungoval. Pri používateľoch mladších ako 16 rokov je potrebný súhlas rodiča alebo zákonného zástupcu. Nahlásenia, zásahy moderátorov, technické záznamy a návštevnosť spracúvame z dôvodu oprávneného záujmu na bezpečnej a funkčnej službe.</p>
 
-          <h2>Maloletí používatelia</h2>
-          <p>Minimálny vek na používanie chatu, či sú maloletí používatelia povolení a akú úlohu má mať rodič alebo zákonný zástupca pri používaní služby: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <h2>Ako dlho ich uchovávame</h2>
+          <ul>
+            <li>Správy, súkromné správy, profilové fotky, nahlásenia, odvolania a návštevnosť sú iba v pamäti servera a zmiznú najneskôr pri jeho reštarte.</li>
+            <li>Účet a údaje k hrám a návštevám uchovávame, kým ich na tvoju žiadosť nevymažeme. Rebríček vstupov sa každý týždeň začína odznova.</li>
+            <li>Technické záznamy servera s IP adresou slúžia na riešenie porúch a útokov a priebežne sa mažú.</li>
+            <li>Súbory s účtami a hrami môžu byť aj v zálohách. Pri žiadosti o vymazanie ich odstránime aj odtiaľ.</li>
+          </ul>
 
-          <h2>Práva a otázky k súkromiu</h2>
-          <p>Kam sa obrátiť so žiadosťou o prístup k údajom, opravu alebo vymazanie a kto ju vybavuje: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
-          <p>Informácie o príjemcoch údajov, bezpečnostných opatreniach a prípadných cezhraničných prenosoch: [POTREBNÉ POTVRDIŤ S RODIČOM]</p>
+          <h2>Cookies, prehliadač a externé služby</h2>
+          <ul>
+            <li>Chat beží na serveroch Google Cloud vo Varšave v Poľsku.</li>
+            <li>V tvojom prehliadači ukladáme prihlásenie a nastavenia chatu.</li>
+            <li>Úvodná stránka načítava nástroj Google Tag Manager. Google pri tom dostane IP adresu a údaje o prehliadači a môže ich spracúvať aj mimo Európskej únie.</li>
+            <li>Ak píšeš robotovi Chat, text tvojej správy sa môže odoslať poskytovateľovi umelej inteligencie, aby vytvoril odpoveď. Nepíš mu osobné údaje.</li>
+          </ul>
+
+          <h2>Deti a rodičia</h2>
+          <p>Chat môžu používať aj deti. Kto má menej ako 16 rokov, musí pri vstupe potvrdiť, že rodič alebo zákonný zástupca o chate vie a súhlasí s ním. Rodič môže súhlas kedykoľvek odvolať a požiadať o zrušenie účtu dieťaťa na adrese <mark>[DOPLNIŤ: kontaktný e-mail]</mark>. Ak zistíme, že dieťa používa chat bez súhlasu, účet zrušíme.</p>
+
+          <h2>Tvoje práva</h2>
+          <p>Môžeš žiadať o prístup k svojim údajom, ich opravu, vymazanie, obmedzenie spracúvania alebo prenos, namietať proti spracúvaniu a kedykoľvek odvolať súhlas. Napíš na <mark>[DOPLNIŤ: kontaktný e-mail]</mark>. Ak máš účet, uveď prezývku. Heslo ani záchranný kód nám nikdy neposielaj.</p>
+          <p>Sťažnosť môžeš podať aj na Úrade na ochranu osobných údajov Slovenskej republiky.</p>
         </section>
       </main>
 

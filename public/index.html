@@ -221,6 +221,7 @@
     </div>
 
     <script src="/party-notice.js"></script>
+    <script src="/age-consent.js"></script>
     <script>
       async function trackLandingAnalytics() {
         try {
@@ -326,12 +327,8 @@
         }
 
         try {
-          const response = await fetch('/api/enter', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
-          });
-          const data = await response.json().catch(() => ({}));
+          const { response, data } = await postWithAgeConsent('/api/enter', { username, password });
+          if (!response) return;
           if (!response.ok || !data.ok) {
             alert(data.message || 'Vstup do chatu zlyhal.');
             return;
@@ -360,12 +357,8 @@
         }
 
         try {
-          const response = await fetch('/api/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
-          });
-          const data = await response.json().catch(() => ({}));
+          const { response, data } = await postWithAgeConsent('/api/register', { username, password });
+          if (!response) return;
           if (!response.ok || !data.ok) {
             alert(data.message || 'Registrácia zlyhala.');
             return;

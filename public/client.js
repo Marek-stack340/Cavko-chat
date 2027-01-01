@@ -4062,6 +4062,12 @@ function addMessage(m) {
       else socket.emit('delete-message', { messageId: m.id });
     });
     addAction('reply-button', '↩', 'Odpovedať', () => setReplyTarget(m));
+    if (m.private && !m.self && m.username !== 'Chat') {
+      addAction('report-button', '⚑', 'Nahlásiť správcovi', () => {
+        if (!window.confirm('Nahlásiť túto súkromnú správu? Správca a moderátori uvidia jej text.')) return;
+        socket.emit('report-message', { private: true, messageId: m.id });
+      });
+    }
     addAction('add-reaction-button', '+', 'Pridať reakciu', () => d.classList.toggle('picking'));
     bubble.appendChild(actions);
     d.tabIndex = 0;
@@ -4358,8 +4364,22 @@ function initiateCall(targetId, targetUsername) {
   setPrivateTarget(targetId, username);
 }
 
+// The server enforces the same rule; this only explains it before the person starts writing.
+function privateMessageBlock(target) {
+  if (!target || target.username === 'Chat') return '';
+  const me = activeUsers.find((user) => user.username === currentUsername);
+  if (!me || !me.role) return 'Súkromné správy môžu posielať iba registrovaní používatelia.';
+  if (!target.role) return `${target.username} je hosť bez účtu, súkromnú správu mu poslať nemôžeš.`;
+  return '';
+}
+
 function setPrivateTarget(id, username, allowRobotActivation = false) {
   const isRobotTarget = String(username || '').trim() === 'Chat';
+  const block = privateMessageBlock(activeUsers.find((user) => user.id === id));
+  if (block) {
+    showToast(block);
+    return;
+  }
   if (isRobotTarget) {
     robotConversationEnabled = allowRobotActivation;
     if (!allowRobotActivation) {
@@ -5330,6 +5350,11 @@ document.getElementById('quicklink-send')?.addEventListener('submit', (event) =>
   const target = findOnlineUser(quicklinkPeer);
   if (!target) {
     error.textContent = `${quicklinkPeer} už nie je online, odkaz sa neodoslal.`;
+    return;
+  }
+  const block = privateMessageBlock(target);
+  if (block) {
+    error.textContent = block;
     return;
   }
   error.textContent = '';
