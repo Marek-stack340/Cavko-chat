@@ -3651,6 +3651,9 @@ function playPrivateMessageSound() {
 
     const context = window.__oddychPrivateMessageAudioContext || new AudioCtor();
     window.__oddychPrivateMessageAudioContext = context;
+    if (context.state === 'suspended') {
+      context.resume().catch(() => {});
+    }
 
     const oscillator = context.createOscillator();
     const gainNode = context.createGain();
@@ -5204,6 +5207,8 @@ socket.on('receive-private-message', (m) => {
   }
 
   rememberQuicklinkMessage(m);
+  addQuicklinkUnread(m);
+  if (m && m.source === 'quicklink') return;
   addMessage({
     id: m.id,
     username: m.self ? currentUsername : m.from,
@@ -5244,6 +5249,8 @@ function showToast(message) {
 }
 
 const quicklinkThreads = new Map();
+const quicklinkUnread = new Map();
+let latestQuicklinkUnreadPeer = '';
 let quicklinkPeer = '';
 
 function findOnlineUser(name) {
@@ -5260,6 +5267,7 @@ function showQuicklinkStep(peer) {
     quicklinkTargetInput.focus();
     return;
   }
+  clearQuicklinkUnread(peer);
   document.getElementById('quicklink-peer-name').textContent = peer;
   document.getElementById('quicklink-peer-avatar').textContent = Array.from(peer)[0].toUpperCase();
   renderQuicklinkMessages();
@@ -5295,11 +5303,46 @@ function rememberQuicklinkMessage(message) {
   if (quicklinkPeer.toLowerCase() === key) renderQuicklinkMessages();
 }
 
+function updateQuicklinkUnreadBadge() {
+  const badge = document.getElementById('quicklink-unread-badge');
+  if (!badge || !navQuicklink) return;
+  const unreadCount = Array.from(quicklinkUnread.values()).reduce((sum, entry) => sum + entry.count, 0);
+  badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+  badge.hidden = unreadCount === 0;
+  navQuicklink.setAttribute('aria-label', unreadCount
+    ? `Odkazovač, ${unreadCount} neprečítaných správ`
+    : 'Odkazovač');
+}
+
+function addQuicklinkUnread(message) {
+  if (!message || message.self || message.source !== 'quicklink' || !message.from) return;
+  const peer = String(message.from);
+  const key = peer.toLowerCase();
+  const isReadingConversation = quicklinkOverlay?.style.display !== 'none'
+    && quicklinkPeer.toLowerCase() === key;
+  if (isReadingConversation) return;
+  const previous = quicklinkUnread.get(key);
+  quicklinkUnread.set(key, { username: peer, count: (previous?.count || 0) + 1 });
+  latestQuicklinkUnreadPeer = key;
+  updateQuicklinkUnreadBadge();
+}
+
+function clearQuicklinkUnread(peer) {
+  const key = String(peer || '').toLowerCase();
+  if (!key) return;
+  quicklinkUnread.delete(key);
+  if (latestQuicklinkUnreadPeer === key) {
+    latestQuicklinkUnreadPeer = Array.from(quicklinkUnread.keys()).at(-1) || '';
+  }
+  updateQuicklinkUnreadBadge();
+}
+
 function openQuicklinkModal() {
   if (!quicklinkOverlay) return;
   quicklinkOverlay.style.display = 'flex';
   quicklinkTargetInput.value = '';
-  showQuicklinkStep('');
+  const unread = quicklinkUnread.get(latestQuicklinkUnreadPeer);
+  showQuicklinkStep(unread?.username || '');
 }
 
 function closeQuicklinkModal() {
@@ -5400,7 +5443,12 @@ document.getElementById('quicklink-send')?.addEventListener('submit', (event) =>
     return;
   }
   error.textContent = '';
-  socket.emit('send-private-message', { to: target.id, text, robotActivated: target.username === 'Chat' || undefined });
+  socket.emit('send-private-message', {
+    to: target.id,
+    text,
+    source: 'quicklink',
+    robotActivated: target.username === 'Chat' || undefined
+  });
   input.value = '';
 });
 profileModal?.addEventListener('click', (event) => {

@@ -90,8 +90,9 @@ test('only the author can delete a guest message', { timeout: 20000 }, async (t)
   assert.deepEqual(memberInbox, []);
 
   const incoming = next(friend, 'receive-private-message');
-  member.emit('send-private-message', { to: friend.id, text: 'tajne' });
+  member.emit('send-private-message', { to: friend.id, text: 'tajne', source: 'quicklink' });
   const secret = await incoming;
+  assert.equal(secret.source, 'quicklink');
   let leaked = false;
   outsider.on('message-reaction-updated', () => { leaked = true; });
   outsider.emit('toggle-reaction', { messageId: secret.id, emoji: '👍', private: true });

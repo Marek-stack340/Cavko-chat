@@ -2438,6 +2438,7 @@ io.on('connection', (socket) => {
     const text = sanitizeChatText(rawText);
     const dangerous = detectDangerousContent(rawText);
     const toId = data && data.to;
+    const source = data && data.source === 'quicklink' ? 'quicklink' : 'private';
     if (!user || !toId || !text) return;
     if (dangerous) {
       registerAntivirusStrike(socket, user, dangerous);
@@ -2464,6 +2465,7 @@ io.on('connection', (socket) => {
         text: sanitizeProfanity(text),
         timestamp: new Date().toISOString(),
         self: true,
+        source,
         ...(replyTo ? { replyTo } : {})
       };
       trackPrivateMessage(question.id, socket.id);
@@ -2477,7 +2479,8 @@ io.on('connection', (socket) => {
         to: user.username,
         text: robotReply,
         timestamp: new Date().toISOString(),
-        self: false
+        self: false,
+        source
       };
       trackPrivateMessage(robotMessage.id, socket.id);
       socket.emit('receive-private-message', robotMessage);
@@ -2507,6 +2510,7 @@ io.on('connection', (socket) => {
       text: sanitizeProfanity(text),
       timestamp: new Date().toISOString(),
       self: false,
+      source,
       ...(replyTo ? { replyTo } : {})
     };
 
