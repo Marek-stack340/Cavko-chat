@@ -25,6 +25,14 @@ const { createAnimationContest } = require('./animation-game');
 const app = express();
 const server = http.createServer(app);
 const io = require('socket.io')(server, { cors: { origin: '*' } });
+// Only sockets that passed 'join' are in this channel; nothing goes to anonymous connections.
+const MEMBERS_CHANNEL = 'members';
+const members = {
+  emit: (...args) => io.to(MEMBERS_CHANNEL).emit(...args),
+  to: (id) => io.to(id)
+};
+const roomChannel = (room) => `room:${normalizeRoomName(room || 'Spoločná')}`;
+const MIN_PASSWORD_LENGTH = 10;
 const analyticsEvents = [];
 const MAX_ANALYTICS_EVENTS = 1800;
 
@@ -171,9 +179,9 @@ app.post('/api/analytics/track', (req, res) => {
     analyticsEvents.shift();
   }
 
-  res.json({ ok: true, summary: buildAnalyticsSummary() });
+  res.json({ ok: true });
 });
-app.get('/api/analytics/summary', (req, res) => {
+app.get('/api/analytics/summary', requireAuthToken, requireOwner, (req, res) => {
   res.json(buildAnalyticsSummary());
 });
 app.get('/contribute', (req, res) => res.redirect(301, '/chat'));
@@ -232,14 +240,14 @@ const accountsFilePath = readLocalSecret('CHAT_ACCOUNTS_FILE') || path.join(__di
 const accounts = loadAccountStore(accountsFilePath);
 const googleOAuthClientId = readLocalSecret('GOOGLE_CLIENT_ID').trim();
 const bingo = createBingo({
-  io,
+  io: members,
   users,
   filePath: path.join(path.dirname(accountsFilePath), 'diamonds.json'),
   accountKey: (name) => String(name || '').trim().toLocaleLowerCase('en-US'),
   onDiamonds: () => broadcastUserList()
 });
 const animationContest = createAnimationContest({
-  io,
+  io: members,
   users,
   accountKey: (name) => String(name || '').trim().toLocaleLowerCase('en-US'),
   addDiamonds: (name) => bingo.addDiamonds(name)
@@ -468,7 +476,7 @@ function sendDailyQuizInvitation(targetUser) {
 }
 
 function broadcastUserList() {
-  io.emit('user-list', getVisibleUsers());
+  members.emit('user-list', getVisibleUsers());
 }
 
 function pruneTicTacToeGames() {
@@ -525,7 +533,7 @@ function maybeStartDailyQuiz() {
     dailyKey,
     expiresAt: Date.now() + DAILY_QUIZ_JOIN_WINDOW_MS
   };
-  io.emit('quiz:daily-start', { dailyKey });
+  members.emit('quiz:daily-start', { dailyKey });
 }
 
 const dailyQuizScheduler = setInterval(maybeStartDailyQuiz, 5000);
@@ -551,7 +559,7 @@ async function maybeRobotReply(authorUsername, roomName, text) {
     reactions: {}
   };
 
-  io.emit('receive-message', botMessage);
+  io.to(roomChannel(botMessage.room)).emit('receive-message', botMessage);
 }
 
 function cleanBans() {
@@ -613,7 +621,7 @@ function applyBanForUser(username, hours, reason, initiatorName) {
   });
 
   if (initiatorName) {
-    io.emit('system-message', `${initiatorName} ${reason} ${safeName} na ${banHours} hodín.`);
+    members.emit('system-message', `${initiatorName} ${reason} ${safeName} na ${banHours} hodín.`);
   }
 
   broadcastUserList();
@@ -933,6 +941,15 @@ function requireAuthToken(req, res, next) {
   next();
 }
 
+function requireOwner(req, res, next) {
+  const account = req.authRecord.isAccount ? accounts.get(accountKey(req.authRecord.username)) : null;
+  if (!account || account.role !== 'owner') {
+    res.status(403).json({ ok: false, message: 'Štatistiky môže vidieť iba správca.' });
+    return;
+  }
+  next();
+}
+
 async function authenticateEntry({ username, password, allowGuest = false, createAccount = false }) {
   const normalizedUsername = normalizeUsername(username);
   const passwordValue = normalizePassword(password);
@@ -964,8 +981,8 @@ async function authenticateEntry({ username, password, allowGuest = false, creat
     return { ok: true, created: false, username: normalizedUsername, role: null, isAccount: false };
   }
   if (!createAccount) throw new Error('Účet s touto prezývkou neexistuje. Najprv sa zaregistruj.');
-  if (passwordValue.length < 4 || passwordValue.length > 128) {
-    throw new Error('Heslo musí mať 4 až 128 znakov.');
+  if (passwordValue.length < MIN_PASSWORD_LENGTH || passwordValue.length > 128) {
+    throw new Error(`Heslo musí mať ${MIN_PASSWORD_LENGTH} až 128 znakov.`);
   }
 
   const passwordHash = await bcrypt.hash(passwordValue, 10);
@@ -996,8 +1013,8 @@ async function registerAccount(username, password) {
   if (!isValidUsername(normalizedUsername)) {
     throw new Error('Meno musí mať 3 až 20 znakov a môže obsahovať iba písmená, čísla alebo _.');
   }
-  if (passwordValue.length < 4 || passwordValue.length > 128) {
-    throw new Error('Heslo musí mať 4 až 128 znakov.');
+  if (passwordValue.length < MIN_PASSWORD_LENGTH || passwordValue.length > 128) {
+    throw new Error(`Heslo musí mať ${MIN_PASSWORD_LENGTH} až 128 znakov.`);
   }
 
   const key = accountKey(normalizedUsername);
@@ -1065,7 +1082,7 @@ async function resetAccountPassword(username, recoveryCode, newPassword) {
 }
 
 async function setAccountPassword(account, newPassword, verifiedHash, invalidCredentials) {
-  if (newPassword.length < 4 || newPassword.length > 128) throw new Error('Nové heslo musí mať 4 až 128 znakov.');
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 128) throw new Error(`Nové heslo musí mať ${MIN_PASSWORD_LENGTH} až 128 znakov.`);
   const passwordHash = await bcrypt.hash(newPassword, 10);
   if (account.passwordHash !== verifiedHash) throw new Error(invalidCredentials);
   const previousRecoveryHash = account.recoveryHash;
@@ -1338,19 +1355,30 @@ app.get(GOOGLE_OAUTH_CALLBACK_PATH, loginLimiter, async (req, res) => {
 
 io.on('connection', (socket) => {
   console.log('connected', socket.id);
-  socket.emit('load-messages', messages);
-  socket.emit('user-list', getVisibleUsers());
+
+  // Moves the socket to one chat room and sends that room's history.
+  function enterRoom(roomName, sendHistory = true) {
+    const room = normalizeRoomName(roomName || 'Spoločná');
+    if (socket.data.room) socket.leave(roomChannel(socket.data.room));
+    socket.data.room = room;
+    socket.join(roomChannel(room));
+    if (sendHistory) {
+      socket.emit('load-messages', messages.filter((message) => normalizeRoomName(message.room || 'Spoločná') === room));
+    }
+    return room;
+  }
 
   const allowJoin = createSocketThrottle(4, 60 * 1000);
   const allowMessage = createSocketThrottle(20, 10 * 1000);
   const allowPrivateMessage = createSocketThrottle(10, 10 * 1000);
   const allowTyping = createSocketThrottle(20, 10 * 1000);
+  const allowRoomChange = createSocketThrottle(20, 10 * 1000);
   bingo.attach(socket, createSocketThrottle(60, 10 * 1000));
   animationContest.attach(socket, createSocketThrottle(200, 10 * 1000));
   socket.on('typing', (typing) => {
     const user = users.get(socket.id);
     if (!user || !allowTyping()) return;
-    io.emit('user-typing', { username: user.username, typing: typing === true });
+    members.emit('user-typing', { username: user.username, typing: typing === true });
   });
 
   // Each bot reply can cost money at the API provider.
@@ -1375,7 +1403,6 @@ io.on('connection', (socket) => {
 
     const requestedUsername = normalizeUsername(data && data.username ? data.username : '');
     const safeUsername = authRecord.username;
-    socket.data.room = normalizeRoomName(data && data.room ? data.room : 'Spoločná');
     const normalizedUsername = accountKey(safeUsername);
     if (requestedUsername && accountKey(requestedUsername) !== normalizedUsername) {
       socket.emit('join-denied', 'Prihlásený účet sa nezhoduje s prezývkou.');
@@ -1433,6 +1460,8 @@ io.on('connection', (socket) => {
       goldCups: challenge.goldCups
     });
     socket.data.joined = true;
+    socket.join(MEMBERS_CHANNEL);
+    enterRoom(data && data.room);
     socket.emit('security-banner', getSecurityStatus(safeUsername));
     socket.emit('weekly-challenge:state', {
       streakDays: challenge.streakDays,
@@ -1456,6 +1485,15 @@ io.on('connection', (socket) => {
     broadcastUserList();
     bingo.sendState(socket);
     animationContest.sendState(socket);
+  });
+
+  socket.on('room:enter', (data) => {
+    if (!users.has(socket.id)) return;
+    if (!allowRoomChange()) {
+      socket.emit('system-message', 'Miestnosti meníš príliš rýchlo. Počkaj chvíľu a skús to znova.');
+      return;
+    }
+    enterRoom(data && data.room);
   });
 
   socket.on('profile:avatar:update', (data, acknowledge) => {
@@ -1492,11 +1530,11 @@ io.on('connection', (socket) => {
       expiresAt: Date.now() + QUIZ_INVITE_DURATION_MS
     };
     activeQuizInvite = invite;
-    io.emit('quiz:invite', invite);
+    members.emit('quiz:invite', invite);
     quizInviteExpiryTimer = setTimeout(() => {
       if (!activeQuizInvite || activeQuizInvite.id !== invite.id) return;
       activeQuizInvite = null;
-      io.emit('quiz:invite-expired', { id: invite.id });
+      members.emit('quiz:invite-expired', { id: invite.id });
     }, QUIZ_INVITE_DURATION_MS);
     quizInviteExpiryTimer.unref?.();
   });
@@ -1640,7 +1678,7 @@ io.on('connection', (socket) => {
         timestamp: new Date().toISOString()
       });
       broadcastUserList();
-      io.emit('system-message', `${fromUser.username} vyhodil ${targetName} z chatu.`);
+      members.emit('system-message', `${fromUser.username} vyhodil ${targetName} z chatu.`);
       broadcastModerationState();
       return;
     }
@@ -1651,7 +1689,7 @@ io.on('connection', (socket) => {
     }
     users.delete(targetEntry.id);
     broadcastUserList();
-    io.emit('system-message', `${fromUser.username} vyhodil ${targetName} na 24 hodín.`);
+    members.emit('system-message', `${fromUser.username} vyhodil ${targetName} na 24 hodín.`);
   });
 
   socket.on('clear-chat', () => {
@@ -1664,11 +1702,11 @@ io.on('connection', (socket) => {
     }
 
     messages.length = 0;
-    io.emit('clear-chat', {
+    members.emit('clear-chat', {
       byUsername: user.username,
       timestamp: new Date().toISOString()
     });
-    io.emit('system-message', `${user.username} vymazal chat pre všetkých.`);
+    members.emit('system-message', `${user.username} vymazal chat pre všetkých.`);
   });
 
   socket.on('countdown:start', (data) => {
@@ -1685,9 +1723,9 @@ io.on('connection', (socket) => {
       return;
     }
 
-    io.emit('system-message', `${user.username} spustil odpočet. Číslo ${value} je teraz zobrazené všetkým v chate.`);
+    members.emit('system-message', `${user.username} spustil odpočet. Číslo ${value} je teraz zobrazené všetkým v chate.`);
 
-    io.emit('countdown:start', {
+    members.emit('countdown:start', {
       value,
       byUsername: user.username || 'Správca',
       rewardPoints: 0,
@@ -2018,7 +2056,7 @@ io.on('connection', (socket) => {
         timestamp: new Date().toISOString()
       });
       broadcastUserList();
-      io.emit('system-message', `${user.username} kickol ${targetName} z miestnosti ${room}.`);
+      members.emit('system-message', `${user.username} kickol ${targetName} z miestnosti ${room}.`);
       broadcastModerationState();
       return;
     }
@@ -2177,7 +2215,7 @@ io.on('connection', (socket) => {
       route: 'appeals'
     });
 
-    io.emit('system-message', `${user.username} ${appeal.status === 'approved' ? 'schválil' : 'zamietol'} odvolanie ${appeal.id} používateľa ${appeal.username}.`);
+    members.emit('system-message', `${user.username} ${appeal.status === 'approved' ? 'schválil' : 'zamietol'} odvolanie ${appeal.id} používateľa ${appeal.username}.`);
     broadcastModerationState();
   });
 
@@ -2204,7 +2242,9 @@ io.on('connection', (socket) => {
       registerAntivirusStrike(socket, user, dangerous);
       return;
     }
-    const room = normalizeRoomName(data && data.room ? data.room : socket.data.room || 'Spoločná');
+    const room = normalizeRoomName(data && data.room ? data.room : socket.data.room);
+    // The sender always stands in the room they write to.
+    if (room !== socket.data.room) enterRoom(room, false);
     let replyTo;
     if (data && data.replyToId != null && String(data.replyToId)) {
       const replyToId = String(data.replyToId).slice(0, 40);
@@ -2240,7 +2280,7 @@ io.on('connection', (socket) => {
     };
     messages.push(msg);
     messageAuthors.set(msg, { role: user.role, socketId: socket.id });
-    io.emit('receive-message', msg);
+    io.to(roomChannel(room)).emit('receive-message', msg);
   });
 
   socket.on('delete-message', (data) => {
@@ -2258,7 +2298,7 @@ io.on('connection', (socket) => {
       return;
     }
     messages.splice(index, 1);
-    io.emit('message-deleted', { messageId: message.id });
+    io.to(roomChannel(message.room)).emit('message-deleted', { messageId: message.id });
   });
 
   socket.on('admin-broadcast', (data) => {
@@ -2276,7 +2316,7 @@ io.on('connection', (socket) => {
       registerAntivirusStrike(socket, user, dangerous);
       return;
     }
-    io.emit('system-message', `📢 ${user.username}: ${sanitizeProfanity(cleanedText)}`);
+    members.emit('system-message', `📢 ${user.username}: ${sanitizeProfanity(cleanedText)}`);
   });
 
   socket.on('notify-ignored', (data) => {
@@ -2305,6 +2345,7 @@ io.on('connection', (socket) => {
       ? privateReactions.get(messageId)
       : messages.find((m) => Number(m.id) === messageId);
     if (!message || (isPrivate && !message.members.has(socket.id))) return;
+    if (!isPrivate && normalizeRoomName(message.room || 'Spoločná') !== socket.data.room) return;
 
     if (!message.reactions || typeof message.reactions !== 'object') {
       message.reactions = {};
@@ -2329,7 +2370,7 @@ io.on('connection', (socket) => {
 
     const update = { messageId: message.id, reactions: message.reactions, private: isPrivate };
     if (isPrivate) message.members.forEach((id) => io.to(id).emit('message-reaction-updated', update));
-    else io.emit('message-reaction-updated', update);
+    else io.to(roomChannel(message.room)).emit('message-reaction-updated', update);
   });
 
   socket.on('send-private-message', async (data) => {
