@@ -3949,6 +3949,7 @@ function renderGameLauncher() {
         <button class="game-button word-game-button" type="button" data-game-choice="word">🔠 Hádanie slov</button>
         <button class="game-button sudoku-game-button" type="button" data-game-choice="sudoku">🧩 Sudoku</button>
         <button class="game-button tic-tac-toe-game-button" type="button" data-game-choice="tic-tac-toe">⭕ Piškvorky</button>
+        <button class="game-button quiz-game-button" type="button" data-game-choice="blind-map">🗺️ Slepá mapa</button>
         <button class="snake-game-button" type="button" data-game-choice="snake">🎮 Hadík</button>
       </div>
     </div>
@@ -3984,8 +3985,24 @@ function renderGameLauncher() {
       if (choice === 'snake') {
         openSnakeGame();
       }
+      if (choice === 'blind-map') {
+        openBlindMapGame();
+      }
     });
   });
+}
+
+// Mapa má vlastný súbor, načíta sa až pri prvom spustení hry.
+function openBlindMapGame() {
+  if (window.openBlindMap) {
+    window.openBlindMap();
+    return;
+  }
+  const script = document.createElement('script');
+  script.src = '/blind-map.js';
+  script.onload = () => window.openBlindMap?.();
+  script.onerror = () => showToast('Slepú mapu sa nepodarilo načítať. Skús to znova.');
+  document.head.appendChild(script);
 }
 
 function renderTicTacToeSetup() {
